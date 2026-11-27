@@ -1,6 +1,8 @@
-const dotenv = require("dotenv");
-dotenv.config({ path: ".env.local" });
-dotenv.config();
+try {
+  const dotenv = require("dotenv");
+  dotenv.config({ path: ".env.local" });
+  dotenv.config();
+} catch {}
 
 const http = require("http");
 const { WebSocketServer, WebSocket } = require("ws");
