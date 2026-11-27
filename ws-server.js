@@ -5,7 +5,6 @@ dotenv.config();
 const http = require("http");
 const { WebSocketServer, WebSocket } = require("ws");
 const { Pool, Client } = require("pg");
-const { jwtVerify } = require("jose");
 const { createSecretKey } = require("crypto");
 
 const PORT = Number(process.env.WS_PORT || 3001);
@@ -111,9 +110,14 @@ function getSockets(map, userId) {
   return map.get(userId);
 }
 
+let _jwtVerify = null;
+
 async function verifyToken(token) {
   try {
-    const { payload } = await jwtVerify(token, jwtKey, { algorithms: ["HS256"] });
+    if (!_jwtVerify) {
+      ({ jwtVerify: _jwtVerify } = await import("jose"));
+    }
+    const { payload } = await _jwtVerify(token, jwtKey, { algorithms: ["HS256"] });
     return payload;
   } catch {
     return null;
