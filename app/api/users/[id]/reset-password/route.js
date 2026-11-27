@@ -1,20 +1,15 @@
-/**
- * app/api/users/[id]/reset-password/route.js
- * POST /api/users/:id/reset-password
- * Admin resets a user's password (no old-password check needed).
- */
-
-import { NextResponse }  from "next/server";
-import bcrypt            from "bcryptjs";
-import { getSession }    from "../../../../../lib/auth";
-import { query }         from "../../../../../lib/db";
+import { NextResponse } from "next/server";
+import bcrypt from "bcryptjs";
+import { getSession } from "../../../../../lib/auth";
+import { withTransaction } from "../../../../../lib/db";
+import { authorize } from "../../../../../lib/abac";
 
 export async function POST(request, { params }) {
   const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (session.role !== "ADMIN") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const auth = await authorize(session, "users:reset_password");
+  if (!auth.allowed) return auth.response;
 
-  const { id } = await params; // Next.js 15+: params is a Promise
+  const { id } = await params;
 
   try {
     const { newPassword } = await request.json();
@@ -25,16 +20,26 @@ export async function POST(request, { params }) {
 
     const hashed = await bcrypt.hash(newPassword, 10);
 
-    await query(`
-      UPDATE users SET
-        password    = $1,
-        first_login = TRUE,
-        updated_at  = NOW()
-      WHERE id = $2
-    `, [hashed, id]);
+    await withTransaction(async (client) => {
+      await client.query(
+        `UPDATE users SET
+          password = $1,
+          first_login = TRUE,
+          is_logged_in = FALSE,
+          updated_at = NOW()
+         WHERE id = $2`,
+        [hashed, id]
+      );
+      await client.query(
+        "UPDATE user_sessions SET active = FALSE WHERE user_id = $1 AND active = TRUE",
+        [id]
+      );
+    });
 
-    return NextResponse.json({ success: true, message: "Password reset. User will be prompted to change it on next login." });
-
+    return NextResponse.json({
+      success: true,
+      message: "Password reset. Active sessions revoked; user will re-onboard on next login.",
+    });
   } catch (err) {
     console.error("[USERS:RESET-PASSWORD]", err);
     return NextResponse.json({ error: "Failed to reset password." }, { status: 500 });

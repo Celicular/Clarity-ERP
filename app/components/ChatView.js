@@ -8,6 +8,7 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
 import { MediaComposer, MediaLightbox } from "./ChatMediaComposer";
+import { useWebSocket } from "./WebSocketProvider";
 
 /* ── helpers ── */
 const fmt = (d) => new Date(d).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -364,23 +365,25 @@ export default function ChatView({ user, wsRef: sharedWsRef }) {
   const [contextMenu, setContextMenu] = useState(null);  // { x, y, msg, isMine, isAdmin }
 
   const wsRef       = useRef(null);
-  const globalWsRef = useRef(null);  // background WS for cross-room unread badges
   const bottomRef   = useRef(null);
   const fileRef     = useRef(null);
   const didInitRef  = useRef(false);
-  const activeRoomRef = useRef(null); // always reflects latest activeRoom without stale closures
+  const activeRoomRef = useRef(null);
+  const wsCtx = useWebSocket();
+  const lastEvent = wsCtx?.lastEvent;
 
   const isAdminOrHR = user?.role === "ADMIN" || user?.sub_role_dept === "HR";
-  /* Primary WS host: localhost (this machine is the server).
-     Fallback: NEXT_PUBLIC_WS_FALLBACK_URL for LAN clients opening via IP. */
-  const WS_PRIMARY  = process.env.NEXT_PUBLIC_WS_URL || "ws://localhost:3001";
-  const WS_FALLBACK = process.env.NEXT_PUBLIC_WS_FALLBACK_URL
-    || (typeof window !== "undefined" ? `ws://${window.location.hostname}:3001` : "ws://localhost:3001");
+  const isHttps = typeof window !== "undefined" && window.location.protocol === "https:";
+  const defaultWsProto = isHttps ? "wss:" : "ws:";
+  const hostWsFallback =
+    typeof window !== "undefined"
+      ? `${defaultWsProto}//${window.location.hostname}:3001`
+      : "ws://localhost:3001";
+  const WS_PRIMARY = process.env.NEXT_PUBLIC_WS_URL || hostWsFallback;
+  const WS_FALLBACK = process.env.NEXT_PUBLIC_WS_FALLBACK_URL || hostWsFallback;
 
-  /* Keep a ref in sync with activeRoom so the global WS closure never goes stale */
   useEffect(() => { activeRoomRef.current = activeRoom; }, [activeRoom]);
 
-  /* ── Load rooms list ── */
   async function loadRooms() {
     const r = await fetch("/api/chat/rooms");
     const d = await r.json();
@@ -396,47 +399,20 @@ export default function ChatView({ user, wsRef: sharedWsRef }) {
 
   useEffect(() => {
     loadRooms();
-
-    /* Open a global WS for cross-room badge updates — try localhost, fallback to env */
-    async function connectGlobal(url = WS_PRIMARY) {
-      const tRes = await fetch("/api/chat/ws-ticket");
-      if (!tRes.ok) return;
-      const { token } = await tRes.json();
-      if (!token) return;
-
-      const gws = new WebSocket(`${url}?room=global&token=${encodeURIComponent(token)}`);
-      globalWsRef.current = gws;
-      if (sharedWsRef) sharedWsRef.current = gws;
-
-      gws.onerror = () => {
-        if (url === WS_PRIMARY && WS_FALLBACK !== WS_PRIMARY) {
-          console.warn("[ChatView] global WS localhost failed, trying fallback:", WS_FALLBACK);
-          gws.close();
-          connectGlobal(WS_FALLBACK);
-        }
-      };
-
-      gws.onmessage = (e) => {
-        const data = JSON.parse(e.data);
-        if (data.type === "global_message") {
-          const incomingRoom = data.room_id;
-          if (activeRoomRef.current?.id === incomingRoom) return;
-          setRooms(prev =>
-            prev.map(r =>
-              r.id === incomingRoom
-                ? { ...r, unread_count: (r.unread_count || 0) + 1 }
-                : r
-            )
-          );
-        }
-      };
-    }
-    connectGlobal();
-
-    return () => {
-      if (globalWsRef.current) { globalWsRef.current.close(); globalWsRef.current = null; }
-    };
   }, []);
+
+  useEffect(() => {
+    if (!lastEvent || lastEvent.type !== "global_message") return;
+    const incomingRoom = lastEvent.room_id;
+    if (activeRoomRef.current?.id === incomingRoom) return;
+    setRooms((prev) =>
+      prev.map((r) =>
+        r.id === incomingRoom
+          ? { ...r, unread_count: (r.unread_count || 0) + 1 }
+          : r
+      )
+    );
+  }, [lastEvent]);
 
   /* ── Mark room as read & connect WebSocket ── */
   useEffect(() => {

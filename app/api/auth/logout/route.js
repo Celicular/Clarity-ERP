@@ -1,28 +1,34 @@
-/**
- * app/api/auth/logout/route.js
- * POST /api/auth/logout
- * Clears the JWT cookie and signals the client to redirect to /login.
- */
-
-import { NextResponse }     from "next/server";
+import { NextResponse } from "next/server";
 import { clearTokenCookie, getSession } from "../../../../lib/auth";
-import { query } from "../../../../lib/db";
+import { withTransaction } from "../../../../lib/db";
 import { logAudit } from "../../../../lib/auditlogger";
+import { getClientIp } from "../../../../lib/apiHelpers";
 
 export async function POST(request) {
   try {
     const session = await getSession();
-    if (session && session.id) {
-      await query(`UPDATE users SET is_logged_in = FALSE, login_ip = NULL, login_device = NULL WHERE id = $1`, [session.id]);
-      
-      let ip = request.headers.get("x-forwarded-for") || request.headers.get("remote-addr") || request.ip || "Unknown IP";
-      if (ip === "::1") ip = "127.0.0.1";
-      await logAudit({ action: "USER_LOGOUT", criticality: "Low", done_by: session.id, done_by_ip: ip });
+    if (session?.id) {
+      await withTransaction(async (client) => {
+        await client.query(
+          "UPDATE user_sessions SET active = FALSE WHERE user_id = $1 AND active = TRUE",
+          [session.id]
+        );
+        await client.query(
+          "UPDATE users SET is_logged_in = FALSE, login_ip = NULL, login_device = NULL WHERE id = $1",
+          [session.id]
+        );
+      });
+      await logAudit({
+        action: "USER_LOGOUT",
+        criticality: "Low",
+        done_by: session.id,
+        done_by_ip: getClientIp(request),
+      });
     }
   } catch (err) {
-    console.error("[LOGOUT] DB session clear error:", err);
+    console.error("[LOGOUT]", err);
   }
-  
+
   await clearTokenCookie();
   return NextResponse.json({ success: true });
 }

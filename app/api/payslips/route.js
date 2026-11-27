@@ -8,15 +8,15 @@ import { randomUUID }   from "crypto";
 import { getSession }   from "../../../lib/auth";
 import { query }        from "../../../lib/db";
 import { logAudit }     from "../../../lib/auditlogger";
+import { authorize }    from "../../../lib/abac";
 
 export async function GET() {
   const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const auth = await authorize(session, "payslips:read");
+  if (!auth.allowed) return auth.response;
 
   try {
-    const isFinanceAdmin = session.role === "ADMIN" || session.sub_role_dept === "Finance";
-
-    if (isFinanceAdmin) {
+    if (auth.scope === "all") {
       const { rows } = await query(`
         SELECT p.*, u.name AS employee_name, u.email AS employee_email
         FROM payslips p JOIN users u ON u.id = p.user_id
@@ -40,9 +40,8 @@ export async function GET() {
 
 export async function POST(request) {
   const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const isFinanceAdmin = session.role === "ADMIN" || session.sub_role_dept === "Finance";
-  if (!isFinanceAdmin) return NextResponse.json({ error: "Forbidden." }, { status: 403 });
+  const auth = await authorize(session, "payslips:create");
+  if (!auth.allowed) return auth.response;
 
   try {
     const {

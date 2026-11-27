@@ -1,31 +1,32 @@
 import { NextResponse } from "next/server";
-import { getSession }   from "../../../lib/auth";
-import { logAudit }     from "../../../lib/auditlogger";
-import { query }        from "../../../lib/db";
+import { getSession } from "../../../lib/auth";
+import { logAudit } from "../../../lib/auditlogger";
+import { query } from "../../../lib/db";
+import { getClientIp } from "../../../lib/apiHelpers";
+import { authorize } from "../../../lib/abac";
 
 export async function POST(request) {
   try {
     const session = await getSession();
-    // Allow unauthenticated logs for things like failed logins, 
-    // but try to grab the user ID if one exists.
-    const done_by = session?.id || null;
+    if (!session?.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
 
     const body = await request.json();
     const { action, criticality } = body;
 
-    if (!action) {
+    if (!action || typeof action !== "string") {
       return NextResponse.json({ error: "Action is required" }, { status: 400 });
     }
 
-    // ── Extract Request IP Details ─────────────────────────────────────────────
-    let ip = request.headers.get("x-forwarded-for") || request.headers.get("remote-addr") || request.ip || "Unknown IP";
-    if (ip === "::1") ip = "127.0.0.1";
+    const allowedCrit = new Set(["Low", "Medium", "High", "Critical"]);
+    const crit = allowedCrit.has(criticality) ? criticality : "Low";
 
     const success = await logAudit({
-      action: action,
-      criticality: criticality || "Low",
-      done_by: done_by,
-      done_by_ip: ip
+      action: action.slice(0, 200),
+      criticality: crit,
+      done_by: session.id,
+      done_by_ip: getClientIp(request),
     });
 
     if (!success) {
@@ -42,38 +43,38 @@ export async function POST(request) {
 export async function GET(request) {
   try {
     const session = await getSession();
-    if (!session || session.role !== "ADMIN") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const auth = await authorize(session, "auditlogs:read");
+    if (!auth.allowed) return auth.response;
 
-    // Determine limit
     const { searchParams } = new URL(request.url);
-    const limitParam = searchParams.get('limit');
-    const limit = limitParam ? parseInt(limitParam, 10) : 50;
+    const limitParam = searchParams.get("limit");
+    const limit = Math.min(Math.max(parseInt(limitParam || "50", 10) || 50, 1), 200);
 
-    // Fetch the latest logs, join with users table to get the name of the user who performed the action
-    const { rows } = await query(`
-      SELECT 
-        a.id, 
-        a.action, 
-        a.criticality as status, 
-        COALESCE(u.name, 'System') as target, 
-        a.done_by_ip as ip, 
-        a.time as timestamp
-      FROM auditlogs a
-      LEFT JOIN users u ON a.done_by = u.id
-      ORDER BY a.time DESC
-      LIMIT $1
-    `, [limit]);
+    const { rows } = await query(
+      `SELECT
+         a.id,
+         a.action,
+         a.criticality AS status,
+         COALESCE(u.name, 'System') AS target,
+         a.done_by_ip AS ip,
+         a.time AS timestamp
+       FROM auditlogs a
+       LEFT JOIN users u ON a.done_by = u.id
+       ORDER BY a.time DESC
+       LIMIT $1`,
+      [limit]
+    );
 
-    // Fetch stats
-    const { rows: activeSessionsRows } = await query(`SELECT COUNT(*) AS count FROM users WHERE is_logged_in = true`);
+    const { rows: activeSessionsRows } = await query(
+      `SELECT COUNT(*) AS count FROM user_sessions WHERE active = TRUE AND expires_at > NOW()`
+    ).catch(() => query(`SELECT COUNT(*) AS count FROM users WHERE is_logged_in = true`));
+
     const { rows: failedLoginsRows } = await query(`
-      SELECT COUNT(*) AS count FROM auditlogs 
+      SELECT COUNT(*) AS count FROM auditlogs
       WHERE action LIKE 'INVALID_LOGIN_ATTEMPT%' OR action = 'INVALID_PASSWORD'
     `);
     const { rows: criticalEventsRows } = await query(`
-      SELECT COUNT(*) AS count FROM auditlogs 
+      SELECT COUNT(*) AS count FROM auditlogs
       WHERE criticality IN ('High', 'Critical')
     `);
 

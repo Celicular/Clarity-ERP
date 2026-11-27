@@ -7,6 +7,7 @@ import { NextResponse } from "next/server";
 import { randomUUID }   from "crypto";
 import { getSession }   from "../../../lib/auth";
 import { query }        from "../../../lib/db";
+import { authorize }    from "../../../lib/abac";
 
 export async function GET() {
   const session = await getSession();
@@ -25,8 +26,8 @@ export async function GET() {
 
 export async function POST(request) {
   const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (session.role !== "ADMIN") return NextResponse.json({ error: "Forbidden." }, { status: 403 });
+  const auth = await authorize(session, "users:manage_roles");
+  if (!auth.allowed) return auth.response;
 
   try {
     const { department, name } = await request.json();

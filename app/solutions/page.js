@@ -1,193 +1,240 @@
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
+import Navbar from "../components/Navbar";
+import SiteFooter from "../components/SiteFooter";
+import WebsiteLeadModal from "../components/WebsiteLeadModal";
 
 export default function SolutionsPage() {
+  const [annual, setBillingAnnual] = useState(true);
+  const [teamSize, setTeamSize] = useState(15);
+  const [showLeadModal, setShowLeadModal] = useState(false);
+  const hoursSaved = teamSize * 4;
+
+  const plans = [
+    {
+      name: "Starter",
+      desc: "For lean teams replacing scattered spreadsheets.",
+      price: annual ? 39 : 49,
+      features: ["Up to 5 team members", "Leads & Kanban pipeline", "10 GB uploads", "Real-time team channels"],
+      cta: "Start Free Trial",
+      featured: false,
+    },
+    {
+      name: "Professional",
+      desc: "For scaling agencies & SaaS operations.",
+      price: annual ? 119 : 149,
+      features: [
+        "Everything in Starter",
+        "Up to 25 team members",
+        "Developer skill matching",
+        "Google Meet auto-generation",
+        "Project invoicing & ledger",
+      ],
+      cta: "Get Full Access",
+      featured: true,
+    },
+    {
+      name: "Enterprise",
+      desc: "For multi-department organizations with custom audit & hosting.",
+      price: null,
+      features: [
+        "Everything in Professional",
+        "Unlimited team members",
+        "Custom sub-role hierarchy",
+        "Full audit logs & dedicated Postgres",
+      ],
+      cta: "Contact Sales",
+      featured: false,
+    },
+  ];
+
   return (
-    <div className="relative flex w-full flex-col bg-[#141414] min-h-screen font-sans">
-      
-      {/* ─── Header / Navbar ──────────────────────────────────────────────────── */}
-      <header className="flex items-center justify-between whitespace-nowrap border-b border-solid border-b-[#303030] px-6 lg:px-40 py-3 z-50 bg-[#141414]/90 backdrop-blur-md sticky top-0">
-        <div className="flex items-center gap-4 text-white">
-          <div className="size-6 text-white">
-            <span className="material-symbols-outlined text-2xl">grid_view</span>
+    <div className="min-h-screen w-full bg-[#080808] text-zinc-100 flex flex-col">
+      <Navbar />
+
+      <section className="relative w-full min-h-[70vh] bg-[#080808] pt-36 pb-20 px-6 md:px-12 lg:px-16 flex flex-col justify-end overflow-hidden border-b border-[#18181b]">
+        <img
+          src="https://images.unsplash.com/photo-1553877522-43269d4ea984?auto=format&fit=crop&w=1800&q=80"
+          alt="Clarity CRM workflow automation"
+          className="absolute inset-0 w-full h-full object-cover opacity-25"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#080808] via-[#080808]/65 to-[#080808]/40" />
+
+        <div className="relative z-10 max-w-4xl flex flex-col gap-6">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#D9F93D]">
+            Clarity CRM Solutions
+          </p>
+          <h1 className="font-display text-5xl sm:text-7xl font-bold tracking-tight text-white leading-[0.98]">
+            Automate the Handoffs.
+          </h1>
+          <p className="text-base sm:text-lg text-zinc-300 max-w-2xl leading-relaxed">
+            Connect inbound leads, proposals, developer allocation, invoices, and payroll inside one transactional core.
+          </p>
+          <div className="pt-2">
+            <button
+              onClick={() => setShowLeadModal(true)}
+              className="h-12 px-7 rounded-xl bg-[#D9F93D] hover:bg-[#e5ff63] text-[#090909] text-sm font-bold transition-colors cursor-pointer"
+            >
+              Book Architecture Demo
+            </button>
           </div>
-          <Link href="/" className="text-white text-lg font-bold leading-tight tracking-[-0.015em]">Clarity</Link>
+        </div>
+      </section>
+
+      <section className="w-full bg-[#151517] text-zinc-100 py-24 px-6 md:px-12 lg:px-16 border-b border-[#232327]">
+        <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-12 items-center pb-20 border-b border-[#242429]">
+          <div className="lg:col-span-6 flex flex-col gap-5">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#D9F93D]">
+              Unified Operations
+            </p>
+            <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-white leading-[1.06]">
+              Zero blind handoffs between Sales, Dev, and Finance.
+            </h2>
+            <p className="text-sm sm:text-base text-zinc-400 leading-relaxed">
+              When a proposal is accepted, deal value syncs directly to the lead, converts atomically into an assigned project, and feeds the financial ledger.
+            </p>
+            <div className="grid grid-cols-2 gap-4 pt-2">
+              {[
+                { label: "Webhook Intake", val: "Duplicate-checked" },
+                { label: "Dev Matching", val: "Skill + load scored" },
+                { label: "Invoice Sync", val: "Partial & paid auto-calc" },
+                { label: "Attendance", val: "Shift & break ledger" },
+              ].map((s) => (
+                <div key={s.label} className="rounded-xl bg-[#1c1c20] border border-[#2a2a30] p-4">
+                  <div className="text-xs font-bold text-white">{s.label}</div>
+                  <div className="text-[11px] text-zinc-400 mt-1">{s.val}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="lg:col-span-6 rounded-xl overflow-hidden border border-[#2a2a30] bg-[#0b0b0d]">
+            <img
+              src="/showcase/ADMIN.png"
+              alt="Clarity CRM Operations Overview"
+              className="w-full h-full object-cover"
+            />
+          </div>
         </div>
 
-        <div className="hidden lg:flex flex-1 justify-end gap-8">
-          <div className="flex items-center gap-9">
-            {[
-              { label: "Features", href: "/features" },
-              { label: "Solutions", href: "/solutions" },
-              { label: "Pricing", href: "/solutions#pricing" },
-              { label: "About", href: "/about" },
-            ].map((link) => (
-              <Link key={link.label} className="text-white text-sm font-medium leading-normal hover:text-gray-300 transition-colors" href={link.href}>
-                {link.label}
-              </Link>
+        <div className="w-full pt-16 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+          <div className="lg:col-span-7 flex flex-col gap-3">
+            <p className="text-xs font-semibold uppercase tracking-widest text-zinc-400">Team Impact Estimator</p>
+            <h3 className="font-display text-3xl font-bold text-white">Estimate weekly hours reclaimed</h3>
+            <p className="text-sm text-zinc-400">
+              Adjust headcount across Sales, Development, Finance, and HR.
+            </p>
+            <div className="pt-4 flex items-center gap-4">
+              <input
+                type="range"
+                min={5}
+                max={100}
+                step={5}
+                value={teamSize}
+                onChange={(e) => setTeamSize(Number(e.target.value))}
+                className="flex-1 accent-[#D9F93D]"
+              />
+              <span className="text-sm font-bold text-white w-24 text-right tabular-nums">{teamSize} seats</span>
+            </div>
+          </div>
+          <div className="lg:col-span-5 grid grid-cols-2 gap-4">
+            <div className="bg-[#0e0e10] border border-[#26262b] rounded-xl p-5">
+              <div className="text-xs text-zinc-400">Reclaimed / wk</div>
+              <div className="text-4xl font-black text-white mt-1">{hoursSaved}h</div>
+            </div>
+            <div className="bg-[#0e0e10] border border-[#26262b] rounded-xl p-5">
+              <div className="text-xs text-zinc-400">Tools Replaced</div>
+              <div className="text-4xl font-black text-[#D9F93D] mt-1">6+</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="pricing" className="w-full px-6 md:px-12 lg:px-16 py-28 bg-[#080808]">
+        <div className="w-full">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-14">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#D9F93D] mb-2">Pricing</p>
+              <h2 className="font-display text-4xl sm:text-6xl font-bold text-white tracking-tight">
+                Simple, Transparent Pricing
+              </h2>
+            </div>
+            <div className="inline-flex p-1 rounded-xl bg-[#141416] border border-[#26262b] self-start">
+              <button
+                type="button"
+                onClick={() => setBillingAnnual(false)}
+                className={`px-5 py-2 rounded-lg text-xs font-semibold cursor-pointer ${
+                  !annual ? "bg-[#26262b] text-white" : "text-zinc-500 hover:text-white"
+                }`}
+              >
+                Monthly
+              </button>
+              <button
+                type="button"
+                onClick={() => setBillingAnnual(true)}
+                className={`px-5 py-2 rounded-lg text-xs font-semibold cursor-pointer ${
+                  annual ? "bg-[#D9F93D] text-[#090909] font-bold" : "text-zinc-500 hover:text-white"
+                }`}
+              >
+                Annual (-20%)
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
+            {plans.map((p) => (
+              <div
+                key={p.name}
+                className={`rounded-2xl p-8 flex flex-col border ${
+                  p.featured
+                    ? "bg-[#151517] border-[#D9F93D]/60"
+                    : "bg-[#111113] border-[#222226]"
+                }`}
+              >
+                <div className="flex items-center justify-between mb-2">
+                  <h3 className="text-2xl font-bold text-white">{p.name}</h3>
+                  {p.featured && (
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[#D9F93D]">
+                      Most Popular
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-zinc-400 pb-6 mb-6 border-b border-[#222226]">{p.desc}</p>
+                <div className="mb-6">
+                  <span className="text-5xl font-bold text-white">{p.price ? `$${p.price}` : "Custom"}</span>
+                  {p.price && <span className="text-zinc-500 text-xs"> / mo</span>}
+                </div>
+                <ul className="space-y-3 mb-8 text-xs text-zinc-300 flex-1">
+                  {p.features.map((f) => (
+                    <li key={f} className="flex items-center gap-2.5">
+                      <span className={`material-symbols-outlined text-base ${p.featured ? "text-[#D9F93D]" : "text-zinc-500"}`}>
+                        check_circle
+                      </span>
+                      {f}
+                    </li>
+                  ))}
+                </ul>
+                <Link
+                  href="/login"
+                  className={`w-full py-3.5 rounded-xl text-center text-xs font-bold transition-colors ${
+                    p.featured
+                      ? "bg-[#D9F93D] hover:bg-[#e5ff63] text-[#090909]"
+                      : "bg-[#1d1d20] border border-[#2f2f35] text-white hover:border-zinc-500"
+                  }`}
+                >
+                  {p.cta}
+                </Link>
+              </div>
             ))}
           </div>
-          <div className="flex gap-2">
-            <Link href="/login" className="flex cursor-pointer items-center justify-center overflow-hidden rounded-lg h-9 px-4 bg-[#303030] hover:bg-[#404040] transition-colors text-white text-sm font-bold leading-normal tracking-[0.015em]">
-              Log In
-            </Link>
-            <Link href="/login" className="flex cursor-pointer items-center justify-center overflow-hidden rounded-lg h-9 px-4 bg-white text-black hover:bg-gray-200 transition-colors text-sm font-bold leading-normal tracking-[0.015em]">
-              <span className="truncate">Get Started</span>
-            </Link>
-          </div>
-        </div>
-        <div className="lg:hidden text-white">
-          <span className="material-symbols-outlined">menu</span>
-        </div>
-      </header>
-
-      {/* ─── Hero Section ─────────────────────────────────────────────────────── */}
-      <div className="relative flex flex-col items-center justify-center px-4 pt-32 pb-20 overflow-hidden">
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-blue-900/10 rounded-full blur-[128px] pointer-events-none" />
-
-        <div className="relative z-10 flex flex-col items-center text-center max-w-4xl mx-auto gap-8 animate-fade-in-up">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-bold uppercase tracking-widest backdrop-blur-sm shadow-[0_0_20px_rgba(59,130,246,0.2)]">
-            Solutions
-          </div>
-          
-          <h1 className="text-5xl md:text-7xl font-black tracking-tight text-white leading-[1.1]">
-            <span className="text-gradient">Automate the</span><br />
-            <span className="text-gradient">Impossible Tasks</span>
-          </h1>
-
-          <p className="text-lg md:text-xl text-zinc-400 max-w-2xl leading-relaxed">
-            Eliminate operational overhead instantly. Discover exactly how our unified tools scale from startups to global enterprises.
-          </p>
-        </div>
-      </div>
-
-      {/* ─── Immersive Solutions Marquee / Cards ──────────────────────────────── */}
-      <section className="relative w-full overflow-hidden bg-[#1f1f1f] border-y border-[#303030] py-24 z-10">
-        <div className="absolute -top-40 -right-40 w-[500px] h-[500px] bg-emerald-500/5 rounded-full blur-[100px] pointer-events-none" />
-        <div className="layout-container px-6 lg:px-40 flex flex-col gap-16 relative z-10">
-          
-          {/* Solution Segment 1 */}
-          <div className="flex flex-col md:flex-row items-center gap-12 group">
-            <div className="flex-1 w-full relative h-[300px]">
-              <div className="absolute inset-0 bg-gradient-to-tr from-cyan-600/20 to-blue-600/20 rounded-2xl blur-xl group-hover:blur-2xl transition-all duration-700" />
-              <div className="relative glass-panel w-full h-full rounded-2xl border border-white/10 flex items-center justify-center p-8 bg-[#1a1a1a] shadow-2xl">
-                <div className="light-sweep" />
-                <div className="flex flex-col gap-6 w-full">
-                   <div className="h-6 w-1/3 bg-cyan-500/20 rounded border border-cyan-500/40" />
-                   <div className="h-6 w-1/2 bg-blue-500/20 rounded border border-blue-500/40" />
-                   <div className="h-6 w-full bg-[#2a2a2a] rounded animate-pulse" />
-                   <div className="h-6 w-5/6 bg-[#2a2a2a] rounded animate-pulse delay-75" />
-                </div>
-              </div>
-            </div>
-            <div className="flex-1">
-              <div className="flex items-center gap-3 text-cyan-400 mb-4">
-                <span className="material-symbols-outlined text-3xl">all_inclusive</span>
-              </div>
-              <h3 className="text-3xl font-bold text-white mb-4">Unified Operations</h3>
-              <p className="text-zinc-400 leading-relaxed text-lg">
-                For the rapidly scaling enterprise, bringing fragmented data into a single operating model stops revenue leaks and removes duplicate work. A true source of truth.
-              </p>
-            </div>
-          </div>
-
-          {/* Solution Segment 2 */}
-          <div className="flex flex-col md:flex-row-reverse items-center gap-12 group">
-            <div className="flex-1 w-full relative h-[300px]">
-              <div className="absolute inset-0 bg-gradient-to-tr from-emerald-600/20 to-teal-600/20 rounded-2xl blur-xl group-hover:blur-2xl transition-all duration-700" />
-              <div className="relative glass-panel w-full h-full rounded-2xl border border-white/10 flex p-8 bg-[#1a1a1a] shadow-2xl items-end justify-between">
-                <div className="light-sweep" style={{ animationDelay: "1s" }} />
-                {[45, 70, 50, 90, 60, 100].map((h, i) => (
-                  <div key={i} className="w-[14%] rounded-t-lg bg-gradient-to-t from-emerald-500/10 to-emerald-400/80 shadow-[0_0_15px_rgba(52,211,153,0.3)] transition-all hover:scale-x-110" style={{ height: `${h}%` }} />
-                ))}
-              </div>
-            </div>
-            <div className="flex-1">
-              <div className="flex items-center gap-3 text-emerald-400 mb-4">
-                <span className="material-symbols-outlined text-3xl">monitoring</span>
-              </div>
-              <h3 className="text-3xl font-bold text-white mb-4">Live Predictive Analytics</h3>
-              <p className="text-zinc-400 leading-relaxed text-lg">
-                Don't look at last week's reports. Our algorithms analyze deal velocity, employee chat sentiment, and project completion curves to predict exactly where you stand right now.
-              </p>
-            </div>
-          </div>
-
         </div>
       </section>
 
-      {/* ─── Pricing Section ──────────────────────────────────────────────────── */}
-      <section id="pricing" className="relative z-10 w-full px-6 lg:px-40 py-32 bg-[#141414]">
-        <div className="flex w-full flex-col items-center mb-16 text-center">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-500/10 border border-orange-500/20 text-orange-400 text-xs font-bold uppercase tracking-widest backdrop-blur-sm mb-6">
-            Pricing
-          </div>
-          <h2 className="text-4xl md:text-5xl font-black text-white">Simple, Transparent Pricing</h2>
-          <p className="text-zinc-400 mt-4 text-lg">Invest in absolute clarity. Cancel anytime.</p>
-        </div>
+      <SiteFooter onRequestDemo={() => setShowLeadModal(true)} />
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-center max-w-6xl mx-auto">
-          
-          {/* Starter Tier */}
-          <div className="glass-panel flex flex-col p-8 rounded-2xl border border-white/5 bg-[#1a1a1a]/50">
-            <h3 className="text-xl font-bold text-white mb-2">Starter</h3>
-            <div className="text-zinc-500 text-sm mb-6 pb-6 border-b border-[#2e2e2e]">Perfect for small teams finding their footing.</div>
-            <div className="mb-6">
-              <span className="text-5xl font-black text-white">$49</span>
-              <span className="text-zinc-500 font-medium">/mo</span>
-            </div>
-            <ul className="space-y-4 mb-8 text-sm text-zinc-300">
-              <li className="flex gap-3"><span className="material-symbols-outlined text-sm text-zinc-500">check_circle</span> Up to 5 team members</li>
-              <li className="flex gap-3"><span className="material-symbols-outlined text-sm text-zinc-500">check_circle</span> Basic CRM tracking</li>
-              <li className="flex gap-3"><span className="material-symbols-outlined text-sm text-zinc-500">check_circle</span> 10 GB Secure Storage</li>
-              <li className="flex gap-3"><span className="material-symbols-outlined text-sm text-zinc-500">check_circle</span> Core Chat Module</li>
-            </ul>
-            <button className="mt-auto w-full py-3 rounded-lg border border-[#303030] text-white hover:bg-[#303030] transition-colors font-bold">Start Free Trial</button>
-          </div>
-
-          {/* Pro Tier - Glowing and Elevated */}
-          <div className="relative glass-panel flex flex-col p-8 rounded-2xl border border-blue-500/40 bg-[#1a1a1a] shadow-[0_0_50px_rgba(59,130,246,0.15)] transform scale-[1.02] lg:scale-[1.05] z-20">
-            <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-blue-500 text-white text-[10px] uppercase tracking-widest font-bold px-4 py-1 rounded-full shadow-lg shadow-blue-500/30">
-              Most Popular
-            </div>
-            <h3 className="text-xl font-bold text-white mb-2">Professional</h3>
-            <div className="text-zinc-500 text-sm mb-6 pb-6 border-b border-[#2e2e2e]">For rapidly scaling operations and heavy workflows.</div>
-            <div className="mb-6">
-              <span className="text-5xl font-black text-white">$149</span>
-              <span className="text-zinc-500 font-medium">/mo</span>
-            </div>
-            <ul className="space-y-4 mb-8 text-sm text-zinc-300">
-              <li className="flex gap-3"><span className="material-symbols-outlined text-sm text-blue-400">check_circle</span> Everything in Starter</li>
-              <li className="flex gap-3"><span className="material-symbols-outlined text-sm text-blue-400">check_circle</span> Up to 25 team members</li>
-              <li className="flex gap-3"><span className="material-symbols-outlined text-sm text-blue-400">check_circle</span> Advanced AI Predictors</li>
-              <li className="flex gap-3"><span className="material-symbols-outlined text-sm text-blue-400">check_circle</span> Automated Meeting Generation</li>
-              <li className="flex gap-3"><span className="material-symbols-outlined text-sm text-blue-400">check_circle</span> Finance & Project Automation</li>
-            </ul>
-            <button className="mt-auto w-full py-3 rounded-lg bg-blue-600 text-white hover:bg-blue-500 transition-colors font-bold shadow-lg shadow-blue-600/20">Get Full Access</button>
-          </div>
-
-          {/* Enterprise Tier */}
-          <div className="glass-panel flex flex-col p-8 rounded-2xl border border-white/5 bg-[#1a1a1a]/50">
-            <h3 className="text-xl font-bold text-white mb-2">Enterprise</h3>
-            <div className="text-zinc-500 text-sm mb-6 pb-6 border-b border-[#2e2e2e]">Maximized security bounds and unlimited scale.</div>
-            <div className="mb-6">
-              <span className="text-5xl font-black text-white">Custom</span>
-            </div>
-            <ul className="space-y-4 mb-8 text-sm text-zinc-300">
-              <li className="flex gap-3"><span className="material-symbols-outlined text-sm text-zinc-500">check_circle</span> Everything in Pro</li>
-              <li className="flex gap-3"><span className="material-symbols-outlined text-sm text-zinc-500">check_circle</span> Unlimited team members</li>
-              <li className="flex gap-3"><span className="material-symbols-outlined text-sm text-zinc-500">check_circle</span> Dedicated Success Manager</li>
-              <li className="flex gap-3"><span className="material-symbols-outlined text-sm text-zinc-500">check_circle</span> On-Premise Audit Logs</li>
-            </ul>
-            <button className="mt-auto w-full py-3 rounded-lg border border-[#303030] text-white hover:bg-[#303030] transition-colors font-bold">Contact Sales</button>
-          </div>
-
-        </div>
-      </section>
-
-      {/* ─── Footer ───────────────────────────────────────────────────────────── */}
-      <footer className="mt-auto py-8 border-t border-[#252525] flex flex-col md:flex-row justify-between items-center text-zinc-600 text-sm px-6 lg:px-40 bg-[#141414]">
-        <p>© 2024 Clarity OS. All rights reserved.</p>
-      </footer>
+      <WebsiteLeadModal isOpen={showLeadModal} onClose={() => setShowLeadModal(false)} />
     </div>
   );
 }

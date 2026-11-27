@@ -37,8 +37,8 @@ function ClientCard({ client, onClick }) {
     <div onClick={() => onClick(client)} className="bg-[#161616] border border-[#252525] rounded-2xl p-5 cursor-pointer
                   hover:border-zinc-600/50 hover:bg-[#1a1a1a] transition-all group">
       <div className="flex items-start gap-3 mb-3">
-        <div className="size-10 rounded-xl bg-gradient-to-br from-orange-500/20 to-purple-500/20 border border-orange-500/20
-                        flex items-center justify-center text-white font-bold text-sm shrink-0">
+        <div className="size-10 rounded-xl bg-orange-500/10 border border-orange-500/25
+                        flex items-center justify-center text-orange-300 font-bold text-sm shrink-0">
           {initials}
         </div>
         <div className="flex-1 min-w-0">
@@ -170,7 +170,7 @@ function ClientProfileDrawer({ clientId, onClose, onUpdate }) {
   if (!clientId) return null;
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
+      <div className="absolute inset-0 bg-black/65" onClick={onClose} />
       <aside className="relative z-10 w-full max-w-[500px] h-full bg-[#141414] border-l border-[#252525] flex flex-col shadow-2xl overflow-hidden" style={{animation:"slideInRight .2s ease"}}>
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-[#252525] shrink-0">
@@ -203,7 +203,7 @@ function ClientProfileDrawer({ clientId, onClose, onUpdate }) {
             {!editing ? (
               <div className="flex flex-col gap-3">
                 <div className="flex items-start gap-3">
-                  <div className="size-12 rounded-xl bg-gradient-to-br from-orange-500/20 to-purple-500/20 border border-orange-500/20 flex items-center justify-center text-white font-bold text-lg shrink-0">
+                  <div className="size-12 rounded-xl bg-orange-500/10 border border-orange-500/25 flex items-center justify-center text-orange-300 font-bold text-lg shrink-0">
                     {client?.name?.slice(0,2).toUpperCase()}
                   </div>
                   <div>
@@ -315,7 +315,7 @@ function ClientProfileDrawer({ clientId, onClose, onUpdate }) {
                 {contacts.length === 0 && <p className="text-xs text-zinc-700">No contacts yet.</p>}
                 {contacts.map((c) => (
                   <div key={c.id} className="flex items-center gap-3 bg-[#1a1a1a] border border-[#252525] rounded-xl px-4 py-3 group">
-                    <div className="size-8 rounded-full bg-gradient-to-br from-blue-500/20 to-purple-500/20 border border-white/10 flex items-center justify-center text-white text-xs font-bold shrink-0">
+                    <div className="size-8 rounded-full bg-[#202025] border border-[#303038] flex items-center justify-center text-white text-xs font-bold shrink-0">
                       {c.name.charAt(0).toUpperCase()}
                     </div>
                     <div className="flex-1 min-w-0">
@@ -445,7 +445,7 @@ export default function ClientsView({ user }) {
 
       {/* ── Add client modal ── */}
       {addOpen && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
           <div className="w-full max-w-sm bg-[#141414] border border-[#252525] rounded-2xl shadow-2xl p-6 flex flex-col gap-4">
             <div className="flex items-center gap-2">
               <span className="material-symbols-outlined text-orange-400 text-xl">business</span>

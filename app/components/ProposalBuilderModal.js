@@ -60,7 +60,7 @@ export function ProposalBuilderModal({ leadId, existing, onClose, onSaved }) {
   }
 
   return (
-    <div className="fixed inset-0 z-[60] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[60] bg-black/75 flex items-center justify-center p-4">
       <div className="w-full max-w-3xl bg-[#141414] border border-[#252525] rounded-2xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-[#252525] shrink-0">

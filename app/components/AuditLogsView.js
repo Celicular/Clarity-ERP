@@ -55,12 +55,10 @@ export default function AuditLogsView({ user, onViewChange }) {
       {/* ── Header ── */}
       <div className="flex items-center justify-between">
         <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold text-white tracking-tight">System Audit Logs</h1>
-            <span className="px-2 py-0.5 rounded text-[10px] font-bold tracking-wider bg-red-500/20 text-red-500 border border-red-500/30 uppercase">
-              Restricted
-            </span>
-          </div>
+          <p className="text-xs font-semibold uppercase tracking-widest text-red-400 mb-1">
+            Restricted Security Ledger
+          </p>
+          <h1 className="font-display text-2xl font-bold text-white tracking-tight">System Audit Logs</h1>
           <p className="text-sm text-zinc-400 mt-1">
             Immutable ledger of system events, access requests, and configuration changes.
           </p>
@@ -133,16 +131,16 @@ export default function AuditLogsView({ user, onViewChange }) {
             <tbody className="text-sm text-zinc-300">
               {logs.map((log) => (
                 <tr key={log.id} className="border-b border-white/5 hover:bg-white/5 transition-colors group">
-                  <td className="px-6 py-4 font-mono text-xs text-zinc-500">
+                  <td className="px-6 py-4 text-xs text-zinc-400 tabular-nums">
                     {new Date(log.timestamp).toLocaleString()}
                   </td>
                   <td className="px-6 py-4">
-                    <span className="font-mono text-xs font-semibold text-white bg-white/5 px-2 py-1 rounded">
+                    <span className="text-xs font-semibold text-white bg-white/5 px-2.5 py-1 rounded">
                       {log.action}
                     </span>
                   </td>
                   <td className="px-6 py-4 text-zinc-400">{log.target || "-"}</td>
-                  <td className="px-6 py-4 font-mono text-xs text-zinc-500">{log.ip || "-"}</td>
+                  <td className="px-6 py-4 text-xs text-zinc-500 tabular-nums">{log.ip || "-"}</td>
                   <td className="px-6 py-4 text-right">
                     <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold border uppercase ${getStatusColor(log.status)}`}>
                       {log.status}

@@ -1,34 +1,56 @@
-/* ─────────────────────────────────────────────────────────────────────────────
-   app/login/page.js  —  Route: '/login'
-   Connected to /api/auth/login. Shows error messages, redirects on success.
-───────────────────────────────────────────────────────────────────────────── */
 "use client";
 
-import { useState }    from "react";
-import { useRouter }   from "next/navigation";
-import Link            from "next/link";
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+
+const OAUTH_ERRORS = {
+  google_disabled: "Google Sign-In is disabled by your workspace administrator.",
+  google_init_failed: "Could not initialize Google OAuth flow. Verify credentials in Admin Settings.",
+  google_state_invalid: "Security validation expired. Please try signing in with Google again.",
+  google_unverified: "Your Google account email is not verified.",
+  google_no_account: "No active Clarity CRM user matches that Google email address.",
+  account_inactive: "Your account has been deactivated. Contact an administrator.",
+  session_active: "This account is already logged in on another device. Log out there first.",
+  google_failed: "Google Sign-In could not be completed. Verify OAuth configuration.",
+};
 
 export default function LoginPage() {
   const router = useRouter();
 
-  /* ── State ── */
-  const [email,        setEmail]        = useState("");
-  const [password,     setPassword]     = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [loading,      setLoading]      = useState(false);
-  const [error,        setError]        = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [showResetHelp, setShowResetHelp] = useState(false);
+  const [googleEnabled, setGoogleEnabled] = useState(false);
 
-  /* ── Submit ── */
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const code = new URLSearchParams(window.location.search).get("error");
+      if (code && OAUTH_ERRORS[code]) {
+        setError(OAUTH_ERRORS[code]);
+      }
+    }
+    fetch("/api/auth/providers")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.googleEnabled) setGoogleEnabled(true);
+      })
+      .catch(() => {});
+  }, []);
+
   async function handleSubmit(e) {
     e.preventDefault();
     setError("");
     setLoading(true);
 
     try {
-      const res  = await fetch("/api/auth/login", {
-        method:  "POST",
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
         headers: { "Content-Type": "application/json" },
-        body:    JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password }),
       });
 
       const data = await res.json();
@@ -38,10 +60,8 @@ export default function LoginPage() {
         return;
       }
 
-      // Redirect to dashboard — middleware will enforce auth from here
       router.push("/dashboard");
       router.refresh();
-
     } catch {
       setError("Network error. Please check your connection.");
     } finally {
@@ -50,87 +70,105 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="relative min-h-screen bg-[#141414] flex flex-col items-center justify-center px-4 overflow-hidden">
+    <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-12 bg-[#080808] text-white">
+      <section className="lg:col-span-7 relative min-h-[380px] lg:min-h-screen flex flex-col justify-between p-8 sm:p-12 lg:p-16 overflow-hidden bg-[#0c0c0e]">
+        <img
+          src="https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1800&q=80"
+          alt="Clarity CRM workspace"
+          className="absolute inset-0 w-full h-full object-cover opacity-30"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#080808] via-[#080808]/65 to-[#080808]/35" />
 
-      {/* ── Background orbs ── */}
-      <div className="absolute inset-0 pointer-events-none z-0">
-        <div className="absolute top-[-10%] left-[-5%] w-[500px] h-[500px] bg-blue-900/10 rounded-full blur-[140px]" />
-        <div className="absolute bottom-[-10%] right-[-5%] w-[400px] h-[400px] bg-purple-900/10 rounded-full blur-[120px]" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] h-[300px] bg-indigo-900/5 rounded-full blur-[100px]" />
-      </div>
+        <div className="relative z-10 flex items-center justify-between gap-4">
+          <Link href="/" className="flex items-center gap-2.5 text-white">
+            <span className="size-9 rounded-lg bg-[#161618] border border-[#2a2a2f] flex items-center justify-center text-[#D9F93D]">
+              <span className="material-symbols-outlined text-lg">grid_view</span>
+            </span>
+            <span className="font-display text-lg font-bold tracking-tight">Clarity CRM</span>
+          </Link>
 
-      {/* ── Subtle grid overlay ── */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 pointer-events-none z-0 opacity-[0.03]"
-        style={{
-          backgroundImage:
-            "linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px)",
-          backgroundSize: "40px 40px",
-        }}
-      />
+          <Link
+            href="/"
+            className="text-xs text-zinc-400 hover:text-white transition-colors flex items-center gap-1.5"
+          >
+            <span className="material-symbols-outlined text-sm">arrow_back</span>
+            Back to website
+          </Link>
+        </div>
 
-      {/* ── Top nav ── */}
-      <nav className="absolute top-0 left-0 right-0 flex items-center justify-between px-6 lg:px-12 py-4 z-10">
-        <Link href="/" className="flex items-center gap-2 text-white group">
-          <span className="material-symbols-outlined text-xl group-hover:text-gray-300 transition-colors">
-            grid_view
-          </span>
-          <span className="text-base font-bold tracking-tight group-hover:text-gray-300 transition-colors">
-            Clarity
-          </span>
-        </Link>
-        <Link
-          href="/"
-          className="text-xs text-zinc-500 hover:text-zinc-300 transition-colors flex items-center gap-1"
-        >
-          <span className="material-symbols-outlined text-sm">arrow_back</span>
-          Back to site
-        </Link>
-      </nav>
+        <div className="relative z-10 max-w-2xl my-auto py-12 flex flex-col gap-6">
+          <h1 className="font-display text-4xl sm:text-6xl font-bold tracking-tight text-white leading-[1.02]">
+            Every department.
+            <span className="block text-zinc-400 font-medium">One live operating core.</span>
+          </h1>
+          <p className="text-sm sm:text-base text-zinc-400 leading-relaxed max-w-lg">
+            Sign in to manage inbound pipelines, project task boards, developer allocation, invoices, payroll, real-time channels, and encrypted webmail.
+          </p>
 
-      {/* ── Login card ── */}
-      <div className="relative z-10 w-full max-w-[400px]">
-
-        {/* Card outer glow */}
-        <div className="absolute -inset-[1px] bg-gradient-to-b from-white/10 to-white/0 rounded-2xl blur-[2px] opacity-50" />
-
-        <div className="relative glass-panel rounded-2xl p-8 flex flex-col gap-6">
-
-          {/* Header */}
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-center justify-center size-11 rounded-xl bg-white/5 border border-white/8 mb-2 self-start">
-              <span className="material-symbols-outlined text-white/70">lock</span>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 border-t border-[#222226] text-xs">
+            <div>
+              <div className="font-bold text-white">Sales</div>
+              <div className="text-zinc-500 mt-0.5">Kanban &amp; Quotes</div>
             </div>
-            <h1 className="text-2xl font-bold text-white tracking-tight">
+            <div>
+              <div className="font-bold text-white">Delivery</div>
+              <div className="text-zinc-500 mt-0.5">Sprints &amp; Bugs</div>
+            </div>
+            <div>
+              <div className="font-bold text-white">Finance</div>
+              <div className="text-zinc-500 mt-0.5">Invoices &amp; Ledger</div>
+            </div>
+            <div>
+              <div className="font-bold text-white">Comms</div>
+              <div className="text-zinc-500 mt-0.5">WS Chat &amp; Mail</div>
+            </div>
+          </div>
+        </div>
+
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-4 pt-6 border-t border-[#1e1e22] text-xs text-zinc-400">
+          <div className="flex items-center gap-2.5">
+            <span>In collaboration with</span>
+            <img
+              src="/showcase/astrax.png"
+              alt="Astrax"
+              className="h-5 w-auto object-contain"
+            />
+            <span className="font-display text-white font-bold tracking-tight">Astrax</span>
+          </div>
+          <span className="text-[11px] font-medium text-zinc-500">HTTP-Only JWT · Single-Session Protected</span>
+        </div>
+      </section>
+
+      <section className="lg:col-span-5 bg-[#151517] text-zinc-100 border-t lg:border-t-0 lg:border-l border-[#232327] min-h-[60vh] lg:min-h-screen flex flex-col justify-between p-8 sm:p-12 lg:p-16">
+        <div className="flex items-center justify-between text-xs text-zinc-500">
+          <span className="font-semibold uppercase tracking-widest">Workspace Access</span>
+          <span className="font-display font-bold text-white tracking-tight">Clarity CRM</span>
+        </div>
+
+        <div className="w-full max-w-md mx-auto my-auto py-10 flex flex-col gap-7">
+          <div className="flex flex-col gap-2">
+            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white">
               Welcome back
-            </h1>
-            <p className="text-sm text-zinc-500">
-              Sign in to your Clarity workspace.
+            </h2>
+            <p className="text-sm text-zinc-400">
+              Enter your workspace credentials to launch your dashboard.
             </p>
           </div>
 
-          {/* Error banner */}
           {error && (
-            <div className="flex items-center gap-2 px-3 py-2.5 rounded-lg bg-red-900/20 border border-red-900/30 text-red-400 text-sm">
-              <span className="material-symbols-outlined text-[16px] shrink-0">error</span>
-              {error}
+            <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-red-950/60 border border-red-800/70 text-red-200 text-xs font-medium">
+              <span className="material-symbols-outlined text-base shrink-0 text-red-400">error</span>
+              <span>{error}</span>
             </div>
           )}
 
-          {/* ── Form ── */}
-          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-
-            {/* Email */}
-            <div className="flex flex-col gap-1.5">
-              <label
-                className="text-xs font-medium text-zinc-400 uppercase tracking-wider"
-                htmlFor="email"
-              >
-                Email
+          <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+            <div className="flex flex-col gap-2">
+              <label className="text-xs font-semibold text-zinc-300 uppercase tracking-wider" htmlFor="email">
+                Work Email
               </label>
               <div className="relative">
-                <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-zinc-600 text-[18px] pointer-events-none">
+                <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500 text-[18px] pointer-events-none">
                   mail
                 </span>
                 <input
@@ -141,29 +179,26 @@ export default function LoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@company.com"
-                  className="w-full h-10 pl-10 pr-4 bg-white/5 border border-white/8 rounded-lg text-sm text-white placeholder-zinc-600 outline-none focus:border-blue-500/50 focus:bg-blue-500/5 transition-all"
+                  className="w-full h-12 pl-10 pr-4 bg-[#0b0b0d] border border-[#2a2a30] rounded-xl text-sm text-white placeholder-zinc-600 outline-none focus:border-[#D9F93D] transition-colors"
                 />
               </div>
             </div>
 
-            {/* Password */}
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between">
-                <label
-                  className="text-xs font-medium text-zinc-400 uppercase tracking-wider"
-                  htmlFor="password"
-                >
+                <label className="text-xs font-semibold text-zinc-300 uppercase tracking-wider" htmlFor="password">
                   Password
                 </label>
-                <a
-                  href="#"
-                  className="text-xs text-blue-400/70 hover:text-blue-400 transition-colors"
+                <button
+                  type="button"
+                  onClick={() => setShowResetHelp((v) => !v)}
+                  className="text-xs font-medium text-zinc-400 hover:text-white cursor-pointer"
                 >
                   Forgot password?
-                </a>
+                </button>
               </div>
               <div className="relative">
-                <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-zinc-600 text-[18px] pointer-events-none">
+                <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500 text-[18px] pointer-events-none">
                   lock
                 </span>
                 <input
@@ -173,13 +208,13 @@ export default function LoginPage() {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full h-10 pl-10 pr-10 bg-white/5 border border-white/8 rounded-lg text-sm text-white placeholder-zinc-600 outline-none focus:border-blue-500/50 focus:bg-blue-500/5 transition-all"
+                  placeholder="Enter password"
+                  className="w-full h-12 pl-10 pr-11 bg-[#0b0b0d] border border-[#2a2a30] rounded-xl text-sm text-white placeholder-zinc-600 outline-none focus:border-[#D9F93D] transition-colors"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-600 hover:text-zinc-400 transition-colors"
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-white"
                   aria-label="Toggle password visibility"
                 >
                   <span className="material-symbols-outlined text-[18px]">
@@ -189,43 +224,52 @@ export default function LoginPage() {
               </div>
             </div>
 
-            {/* Submit */}
+            {showResetHelp && (
+              <div className="px-4 py-3 rounded-xl bg-[#0e0e10] border border-[#27272c] text-xs text-zinc-400 leading-relaxed">
+                Password resets are issued by your Workspace Admin inside <strong className="text-white">Users → Reset Password</strong>.
+              </div>
+            )}
+
             <button
               type="submit"
               disabled={loading}
-              className="mt-1 w-full h-10 rounded-lg bg-white text-black text-sm font-bold hover:bg-gray-100 active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+              className="mt-2 w-full h-12 rounded-xl bg-[#D9F93D] hover:bg-[#e5ff63] text-[#090909] text-sm font-bold transition-colors flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
             >
-              {loading ? (
+              {loading ? "Signing in..." : (
                 <>
-                  <svg
-                    className="animate-spin size-4"
-                    xmlns="http://www.w3.org/2000/svg"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                  >
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
-                  </svg>
-                  Signing in...
-                </>
-              ) : (
-                <>
-                  Sign in
-                  <span className="material-symbols-outlined text-sm">arrow_forward</span>
+                  Sign in to Clarity CRM
+                  <span className="material-symbols-outlined text-base">arrow_forward</span>
                 </>
               )}
             </button>
-          </form>
 
+            {googleEnabled && (
+              <>
+                <div className="flex items-center gap-3 my-1">
+                  <div className="h-px flex-1 bg-[#252529]" />
+                  <span className="text-[11px] font-medium text-zinc-500">or</span>
+                  <div className="h-px flex-1 bg-[#252529]" />
+                </div>
+
+                <a
+                  href="/api/auth/google"
+                  className="w-full h-12 rounded-xl bg-[#0b0b0d] border border-[#2c2c32] hover:border-zinc-500 text-white text-sm font-semibold transition-colors flex items-center justify-center gap-2.5"
+                >
+                  <span className="material-symbols-outlined text-lg text-[#D9F93D]">account_circle</span>
+                  Continue with Google
+                </a>
+              </>
+            )}
+          </form>
         </div>
 
-        {/* Security note */}
-        <p className="mt-4 text-center text-[11px] text-zinc-700 flex items-center justify-center gap-1">
-          <span className="material-symbols-outlined text-[13px]">shield</span>
-          256-bit SSL encryption · SOC 2 Type II certified
-        </p>
-      </div>
-
+        <div className="flex items-center justify-between text-[11px] text-zinc-500 pt-6 border-t border-[#232327]">
+          <span>Protected by active DB session verification</span>
+          <Link href="/solutions" className="font-semibold text-[#D9F93D] hover:underline">
+            Need a workspace?
+          </Link>
+        </div>
+      </section>
     </div>
   );
 }

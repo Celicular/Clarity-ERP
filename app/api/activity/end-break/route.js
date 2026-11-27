@@ -1,12 +1,6 @@
-/**
- * app/api/activity/end-break/route.js
- * POST /api/activity/end-break
- * Ends the active break and updates session + user_activity.
- */
-
 import { NextResponse } from "next/server";
-import { getSession }   from "../../../../lib/auth";
-import { query }        from "../../../../lib/db";
+import { getSession } from "../../../../lib/auth";
+import { withTransaction } from "../../../../lib/db";
 
 export async function POST() {
   const session = await getSession();
@@ -16,59 +10,68 @@ export async function POST() {
 
   try {
     const userId = session.id;
-    const now    = new Date();
+    const now = new Date();
 
-    // Find active break
-    const { rows: breaks } = await query(
-      `SELECT * FROM breaks
-       WHERE user_id = $1 AND status = 'active' LIMIT 1`,
-      [userId]
-    );
+    const result = await withTransaction(async (client) => {
+      const { rows: sessions } = await client.query(
+        `SELECT id, date FROM session_logs
+         WHERE user_id = $1 AND status = 'ongoing'
+         ORDER BY session_start_time DESC LIMIT 1
+         FOR UPDATE`,
+        [userId]
+      );
 
-    if (breaks.length === 0) {
-      return NextResponse.json({ error: "No active break found." }, { status: 404 });
-    }
+      if (sessions.length === 0) {
+        return { error: "No active session found.", status: 404 };
+      }
 
-    const brk      = breaks[0];
-    const startMs  = new Date(brk.start_time).getTime();
-    const duration = Math.floor((now.getTime() - startMs) / 1000);
+      const ongoing = sessions[0];
+      const { rows: breaks } = await client.query(
+        `SELECT * FROM breaks
+         WHERE session_id = $1 AND status = 'active'
+         LIMIT 1 FOR UPDATE`,
+        [ongoing.id]
+      );
 
-    // Complete the break
-    await query(`
-      UPDATE breaks SET
-        end_time   = $1,
-        duration   = $2,
-        status     = 'completed',
-        updated_at = NOW()
-      WHERE id = $3
-    `, [now.toISOString(), duration, brk.id]);
+      if (breaks.length === 0) {
+        return { error: "No active break found.", status: 404 };
+      }
 
-    // Update session_logs: increment break count and duration
-    await query(`
-      UPDATE session_logs SET
-        break_count          = break_count + 1,
-        total_break_duration = total_break_duration + $1,
-        updated_at           = NOW()
-      WHERE id = $2
-    `, [duration, brk.session_id]);
+      const brk = breaks[0];
+      const startMs = new Date(brk.start_time).getTime();
+      const duration = Math.max(0, Math.floor((now.getTime() - startMs) / 1000));
 
-    // Update user_activity
-    const today = new Date().toISOString().split("T")[0];
-    await query(`
-      UPDATE user_activity SET
-        status           = 'logged_in',
-        total_break_time = total_break_time + $1,
-        last_break_end   = $2,
-        updated_at       = NOW()
-      WHERE user_id = $3 AND date = $4
-    `, [duration, now.toISOString(), userId, today]);
+      await client.query(
+        `UPDATE breaks SET end_time = $1, duration = $2, status = 'completed', updated_at = NOW() WHERE id = $3`,
+        [now.toISOString(), duration, brk.id]
+      );
 
-    return NextResponse.json({
-      success:        true,
-      message:        "Break ended.",
-      break_duration: duration,
+      await client.query(
+        `UPDATE session_logs SET
+          break_count = break_count + 1,
+          total_break_duration = total_break_duration + $1,
+          updated_at = NOW()
+         WHERE id = $2`,
+        [duration, ongoing.id]
+      );
+
+      await client.query(
+        `UPDATE user_activity SET
+          status = 'logged_in',
+          total_break_time = total_break_time + $1,
+          last_break_end = $2,
+          updated_at = NOW()
+         WHERE user_id = $3 AND date = $4`,
+        [duration, now.toISOString(), userId, ongoing.date]
+      );
+
+      return { success: true, message: "Break ended.", break_duration: duration };
     });
 
+    if (result.error) {
+      return NextResponse.json({ error: result.error }, { status: result.status });
+    }
+    return NextResponse.json(result);
   } catch (err) {
     console.error("[ACTIVITY:END-BREAK]", err);
     return NextResponse.json({ error: "Failed to end break." }, { status: 500 });

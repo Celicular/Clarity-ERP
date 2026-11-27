@@ -93,6 +93,7 @@ export default function TimeTracker() {
       setSessionStart(new Date());
       setStatus("active");
       setElapsed(0);
+      window.dispatchEvent(new Event("shift:updated"));
     } catch (e) { setError(e.message); }
     finally { setLoading(false); }
   }
@@ -108,7 +109,8 @@ export default function TimeTracker() {
       setSessionId(null);
       setSessionStart(null);
       setElapsed(0);
-      fetchStatus(); // Refresh today's sessions
+      fetchStatus();
+      window.dispatchEvent(new Event("shift:updated"));
     } catch (e) { setError(e.message); }
     finally { setLoading(false); }
   }
@@ -127,6 +129,7 @@ export default function TimeTracker() {
       setStatus("on_break");
       setBreakStart(new Date());
       setBreakElapsed(0);
+      window.dispatchEvent(new Event("shift:updated"));
     } catch (e) { setError(e.message); }
     finally { setLoading(false); }
   }
@@ -141,6 +144,7 @@ export default function TimeTracker() {
       setStatus("active");
       setBreakStart(null);
       setBreakElapsed(0);
+      window.dispatchEvent(new Event("shift:updated"));
     } catch (e) { setError(e.message); }
     finally { setLoading(false); }
   }
@@ -217,7 +221,7 @@ export default function TimeTracker() {
           <div className="flex flex-col gap-6">
             {/* Timer */}
             <div className="text-center">
-              <div className="text-5xl font-mono font-bold text-white tracking-wider mb-2">
+              <div className="font-display text-5xl font-bold text-white tracking-wider mb-2 tabular-nums">
                 {formatDuration(elapsed)}
               </div>
               <p className="text-xs text-zinc-500">Session duration</p>
@@ -269,19 +273,18 @@ export default function TimeTracker() {
           <div className="flex flex-col gap-6">
             {/* Session timer (dimmed) */}
             <div className="text-center opacity-50">
-              <div className="text-2xl font-mono text-zinc-400 tracking-wider">
+              <div className="font-display text-2xl text-zinc-400 tracking-wider tabular-nums">
                 {formatDuration(elapsed)}
               </div>
               <p className="text-xs text-zinc-600">Session</p>
             </div>
 
-            {/* Break timer (prominent) */}
             <div className="text-center bg-orange-500/5 border border-orange-500/15 rounded-xl py-6">
               <div className="flex items-center justify-center gap-2 mb-2">
                 <span className="material-symbols-outlined text-orange-400 animate-pulse">coffee</span>
                 <span className="text-sm text-orange-400 font-semibold">{breakReason} Break</span>
               </div>
-              <div className="text-4xl font-mono font-bold text-orange-300 tracking-wider">
+              <div className="font-display text-4xl font-bold text-orange-300 tracking-wider tabular-nums">
                 {formatDuration(breakElapsed)}
               </div>
             </div>
@@ -313,7 +316,7 @@ export default function TimeTracker() {
                 className="flex items-center justify-between bg-[#161616] border border-[#252525] rounded-xl px-4 py-3"
               >
                 <div className="flex items-center gap-3">
-                  <span className="text-xs text-zinc-600 font-mono w-6">#{i + 1}</span>
+                  <span className="text-xs text-zinc-600 font-semibold w-6 tabular-nums">#{i + 1}</span>
                   <div>
                     <div className="text-sm text-white font-medium">
                       {new Date(sess.session_start_time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
@@ -328,7 +331,7 @@ export default function TimeTracker() {
                   </div>
                 </div>
                 <div className="text-right">
-                  <div className="text-sm font-mono text-white">{formatDuration(sess.session_duration)}</div>
+                  <div className="text-sm font-semibold text-white tabular-nums">{formatDuration(sess.session_duration)}</div>
                   {sess.total_overtime > 0 && (
                     <span className="text-[10px] text-purple-400">+{formatDuration(sess.total_overtime)} OT</span>
                   )}

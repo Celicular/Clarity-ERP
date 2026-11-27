@@ -11,12 +11,14 @@ import { randomUUID }    from "crypto";
 import bcrypt            from "bcryptjs";
 import { getSession }    from "../../../lib/auth";
 import { query }         from "../../../lib/db";
+import { authorize }     from "../../../lib/abac";
 
-/* ── Guard: admin only ── */
-async function adminOnly() {
+async function adminOnly(permKey = "users:read") {
   const session = await getSession();
-  if (!session) return { error: "Unauthorized", status: 401 };
-  if (session.role !== "ADMIN") return { error: "Forbidden", status: 403 };
+  const auth = await authorize(session, permKey);
+  if (!auth.allowed) {
+    return { error: auth.response ? undefined : "Forbidden", response: auth.response };
+  }
   return { session };
 }
 
@@ -24,8 +26,8 @@ async function adminOnly() {
    GET /api/users — List users
 ───────────────────────────────────────────────────────── */
 export async function GET(request) {
-  const guard = await adminOnly();
-  if (guard.error) return NextResponse.json({ error: guard.error }, { status: guard.status });
+  const guard = await adminOnly("users:read");
+  if (guard.response) return guard.response;
 
   try {
     const { searchParams } = new URL(request.url);
@@ -42,9 +44,16 @@ export async function GET(request) {
         ud.sub_role_id,
         sr.name     AS sub_role_name,
         ud.sub_sub_role_id,
-        ssr.name    AS sub_sub_role_name
+        ssr.name    AS sub_sub_role_name,
+        ud.role_template_id,
+        rt.name     AS role_template_name,
+        (
+          SELECT COUNT(*)::int FROM user_permission_overrides upo
+          WHERE upo.user_id = u.id AND (upo.expires_at IS NULL OR upo.expires_at > NOW())
+        ) AS override_count
       FROM users u
       LEFT JOIN user_details    ud  ON ud.user_id     = u.id
+      LEFT JOIN role_templates  rt  ON rt.id          = ud.role_template_id
       LEFT JOIN sub_roles       sr  ON sr.id          = ud.sub_role_id
       LEFT JOIN sub_sub_roles   ssr ON ssr.id         = ud.sub_sub_role_id
       WHERE 1=1
@@ -81,8 +90,8 @@ export async function GET(request) {
    POST /api/users — Create user
 ───────────────────────────────────────────────────────── */
 export async function POST(request) {
-  const guard = await adminOnly();
-  if (guard.error) return NextResponse.json({ error: guard.error }, { status: guard.status });
+  const guard = await adminOnly("users:manage");
+  if (guard.response) return guard.response;
 
   try {
     const { name, email, password, role = "EMPLOYEE" } = await request.json();

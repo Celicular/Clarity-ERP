@@ -21,35 +21,46 @@ export function WebSocketProvider({ children }) {
         const { token } = await tRes.json();
         if (!token || !isSubscribed) return;
 
-        const WS_URL = process.env.NEXT_PUBLIC_WS_URL || "ws://localhost:3001";
-        const gws = new WebSocket(`${WS_URL}?room=global&token=${encodeURIComponent(token)}`);
-        wsRef.current = gws;
+        const isHttps = typeof window !== "undefined" && window.location.protocol === "https:";
+        const defaultProto = isHttps ? "wss:" : "ws:";
+        const hostFallback =
+          typeof window !== "undefined"
+            ? `${defaultProto}//${window.location.hostname}:3001`
+            : "ws://localhost:3001";
+        const WS_PRIMARY = process.env.NEXT_PUBLIC_WS_URL || hostFallback;
+        const WS_FALLBACK = process.env.NEXT_PUBLIC_WS_FALLBACK_URL || hostFallback;
 
-        gws.onmessage = (e) => {
-          const data = JSON.parse(e.data);
-          // Handle Chat Global Messages (Existing)
-          if (data.type === "global_message" || data.type === "erp_sync") {
-            setLastEvent(data); // Expose event to components
-
-            // Trigger Browser Native Notification for erp_sync
-            if (data.type === "erp_sync" && data.message) {
-              if ("Notification" in window && Notification.permission === "granted") {
-                const companyName = process.env.NEXT_PUBLIC_COMPANY_NAME ? `${process.env.NEXT_PUBLIC_COMPANY_NAME} CRM` : "Clarity CRM";
-                new Notification(companyName, {
-                  body: data.message,
-                  icon: "/favicon.ico" // optional, assuming there is one
-                });
+        const openSocket = (url) => {
+          const gws = new WebSocket(`${url}?room=global&token=${encodeURIComponent(token)}`);
+          wsRef.current = gws;
+          gws.onerror = () => {
+            if (url === WS_PRIMARY && WS_FALLBACK !== WS_PRIMARY) {
+              gws.close();
+              openSocket(WS_FALLBACK);
+            }
+          };
+          gws.onmessage = (e) => {
+            const data = JSON.parse(e.data);
+            if (data.type === "global_message" || data.type === "erp_sync") {
+              setLastEvent(data);
+              if (data.type === "erp_sync" && data.message) {
+                if ("Notification" in window && Notification.permission === "granted") {
+                  const companyName = process.env.NEXT_PUBLIC_COMPANY_NAME
+                    ? `${process.env.NEXT_PUBLIC_COMPANY_NAME} CRM`
+                    : "Clarity CRM";
+                  new Notification(companyName, { body: data.message, icon: "/favicon.ico" });
+                }
               }
             }
-          }
+          };
+          gws.onclose = () => {
+            if (isSubscribed) {
+              setTimeout(connectGlobal, 3000);
+            }
+          };
         };
 
-        gws.onclose = () => {
-          if (isSubscribed) {
-            // Optional: Implement reconnect logic
-            setTimeout(connectGlobal, 3000);
-          }
-        };
+        openSocket(WS_PRIMARY);
       } catch (err) {
         console.error("[WebSocketProvider] connection error", err);
       }

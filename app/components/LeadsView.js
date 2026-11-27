@@ -13,6 +13,7 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import LeadDetailDrawer from "./LeadDetailDrawer";
+import DeveloperSuggestionModal from "./DeveloperSuggestionModal";
 
 /* ── Spinner ── */
 function Spinner({ sm }) {
@@ -107,6 +108,7 @@ export default function LeadsView({ user }) {
   /* ── Kanban drag state ── */
   const dragLead   = useRef(null);
   const dragSource = useRef(null);
+  const [wonLead, setWonLead] = useState(null);
 
   /* ════════ Data fetching ════════ */
   const fetchStatuses = useCallback(async () => {
@@ -180,7 +182,9 @@ export default function LeadsView({ user }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: fName, email: fEmail, phone: fPhone, company: fCompany,
-          source: fSource, criticality: fCrit, notes: fNotes, force,
+          source: fSource, criticality: fCrit, notes: fNotes,
+          status_slug: defaultStatus || undefined,
+          force,
         }),
       });
       const data = await res.json();
@@ -212,13 +216,19 @@ export default function LeadsView({ user }) {
     finally { setDeleting(false); }
   }
 
-  /* ════════ Quick status change (list table) ════════ */
   async function handleQuickStatus(leadId, slug) {
-    // Optimistic update
-    setLeads((prev) => prev.map((l) => l.id === leadId
+    if (slug === "won") {
+      const target = leads.find((l) => l.id === leadId) || allLeads.find((l) => l.id === leadId);
+      if (target) {
+        setWonLead(target);
+        return;
+      }
+    }
+    const patch = (l) => l.id === leadId
       ? { ...l, status_slug: slug, status_label: statuses.find((s) => s.slug === slug)?.label, status_color: statuses.find((s) => s.slug === slug)?.color }
-      : l
-    ));
+      : l;
+    setLeads((prev) => prev.map(patch));
+    setAllLeads((prev) => prev.map(patch));
     try {
       await fetch(`/api/leads/${leadId}/status`, {
         method: "PUT",
@@ -229,7 +239,6 @@ export default function LeadsView({ user }) {
     } catch { fetchLeads(); }
   }
 
-  /* ════════ Kanban drag-and-drop ════════ */
   function onDragStart(lead, sourceSlug) {
     dragLead.current   = lead;
     dragSource.current = sourceSlug;
@@ -237,9 +246,16 @@ export default function LeadsView({ user }) {
 
   async function onDrop(targetSlug) {
     const lead = dragLead.current;
+    dragLead.current   = null;
+    dragSource.current = null;
     if (!lead || lead.status_slug === targetSlug) return;
-    // Optimistic update
-    setLeads((prev) => prev.map((l) => l.id === lead.id ? { ...l, status_slug: targetSlug } : l));
+    if (targetSlug === "won") {
+      setWonLead(lead);
+      return;
+    }
+    const patch = (l) => (l.id === lead.id ? { ...l, status_slug: targetSlug } : l);
+    setLeads((prev) => prev.map(patch));
+    setAllLeads((prev) => prev.map(patch));
     try {
       await fetch(`/api/leads/${lead.id}/status`, {
         method: "PUT",
@@ -247,9 +263,7 @@ export default function LeadsView({ user }) {
         body: JSON.stringify({ status_slug: targetSlug }),
       });
       fetchLeads();
-    } catch { fetchLeads(); } // revert on failure
-    dragLead.current   = null;
-    dragSource.current = null;
+    } catch { fetchLeads(); }
   }
 
   /* ════════ Webhook token management ════════ */
@@ -428,7 +442,7 @@ export default function LeadsView({ user }) {
                         {/* Lead identity */}
                         <td className="px-5 py-3.5">
                           <div className="flex items-center gap-3">
-                            <div className="size-8 rounded-full bg-gradient-to-br from-orange-500/20 to-red-500/20 border border-white/10
+                            <div className="size-8 rounded-full bg-orange-500/10 border border-orange-500/25
                                             flex items-center justify-center text-orange-300 text-xs font-bold shrink-0">
                               {lead.name?.charAt(0).toUpperCase()}
                             </div>
@@ -612,7 +626,7 @@ export default function LeadsView({ user }) {
                           {/* Card header */}
                           <div className="flex items-start justify-between gap-2 mb-2">
                             <div className="flex items-center gap-2">
-                              <div className="size-6 rounded-full bg-gradient-to-br from-orange-500/20 to-red-500/20 border border-white/10
+                              <div className="size-6 rounded-full bg-orange-500/10 border border-orange-500/25
                                               flex items-center justify-center text-orange-300 text-[10px] font-bold shrink-0">
                                 {lead.name?.charAt(0).toUpperCase()}
                               </div>
@@ -675,7 +689,7 @@ export default function LeadsView({ user }) {
           Add Lead Modal
       ════════════════════════════════════════════════ */}
       {addOpen && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
           <div className="w-full max-w-lg bg-[#141414] border border-[#252525] rounded-2xl shadow-2xl overflow-hidden">
 
             <div className="px-6 pt-6 pb-4 border-b border-[#252525] flex items-center justify-between">
@@ -818,7 +832,7 @@ export default function LeadsView({ user }) {
           Delete Confirm Modal
       ════════════════════════════════════════════════ */}
       {delTarget && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
           <div className="w-full max-w-sm bg-[#141414] border border-[#252525] rounded-2xl shadow-2xl p-6 flex flex-col gap-4">
             <div className="flex items-center gap-3">
               <span className="material-symbols-outlined text-red-400 text-2xl">delete</span>
@@ -846,7 +860,7 @@ export default function LeadsView({ user }) {
           Webhook Settings Modal
       ════════════════════════════════════════════════ */}
       {whOpen && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
           <div className="w-full max-w-xl bg-[#141414] border border-[#252525] rounded-2xl shadow-2xl overflow-hidden">
             <div className="px-6 pt-6 pb-4 border-b border-[#252525] flex items-center justify-between">
               <h3 className="text-base font-bold text-white flex items-center gap-2">
@@ -892,25 +906,6 @@ export default function LeadsView({ user }) {
               {/* Create token — admin only */}
               {isAdmin && (
                 <>
-                  {newTokenFull && (
-                    <div className="rounded-xl bg-emerald-500/8 border border-emerald-500/25 p-4">
-                      <p className="text-xs font-bold text-emerald-400 mb-2 flex items-center gap-1.5">
-                        <span className="material-symbols-outlined text-sm">key</span>
-                        Copy this token now — it will not be shown again
-                      </p>
-                      <div className="flex items-center gap-2">
-                        <code className="flex-1 text-xs text-white bg-black/40 rounded-lg px-3 py-2 break-all select-all">
-                          {newTokenFull}
-                        </code>
-                        <button
-                          onClick={() => { navigator.clipboard.writeText(newTokenFull); showToast("Token copied!"); }}
-                          className="size-8 rounded-lg bg-emerald-500/20 text-emerald-400 hover:text-emerald-300 flex items-center justify-center shrink-0"
-                        >
-                          <span className="material-symbols-outlined text-base">content_copy</span>
-                        </button>
-                      </div>
-                    </div>
-                  )}
                   {whError && (
                     <div className="px-3 py-2 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 text-xs">{whError}</div>
                   )}
@@ -965,9 +960,18 @@ export default function LeadsView({ user }) {
         </div>
       )}
 
-      {/* ════════════════════════════════════════════════
-          Lead Detail Drawer
-      ════════════════════════════════════════════════ */}
+      {wonLead && (
+        <DeveloperSuggestionModal
+          lead={wonLead}
+          onClose={() => setWonLead(null)}
+          onConfirm={() => {
+            setWonLead(null);
+            fetchLeads();
+            showToast("Lead won & project created.");
+          }}
+        />
+      )}
+
       {drawerLeadId && (
         <LeadDetailDrawer
           leadId={drawerLeadId}

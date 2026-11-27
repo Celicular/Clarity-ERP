@@ -7,11 +7,12 @@
 import { NextResponse } from "next/server";
 import { getSession }   from "../../../../../lib/auth";
 import { query }        from "../../../../../lib/db";
+import { authorize, bumpUsersPermVersion } from "../../../../../lib/abac";
 
 export async function POST(request, { params }) {
   const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (session.role !== "ADMIN") return NextResponse.json({ error: "Forbidden." }, { status: 403 });
+  const auth = await authorize(session, "users:manage_roles");
+  if (!auth.allowed) return auth.response;
 
   const { id } = await params;
 
@@ -31,6 +32,7 @@ export async function POST(request, { params }) {
             updated_at      = NOW()
     `, [id, sub_role_id || null, resolvedSubSubRole]);
 
+    await bumpUsersPermVersion(query, [id]);
     return NextResponse.json({ success: true, message: "Sub-role assigned." });
   } catch (err) {
     console.error("[ASSIGN-SUB-ROLE]", err);

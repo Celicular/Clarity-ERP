@@ -108,13 +108,12 @@ export default function WebsiteLeadModal({ isOpen, onClose }) {
   }
 
   return (
-    <div className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in">
-      <div className="w-full max-w-lg bg-[#141414] border border-[#252525] rounded-2xl shadow-[0_0_50px_rgba(255,153,0,0.05)] overflow-hidden relative">
+    <div className="fixed inset-0 z-[100] bg-black/80 flex items-center justify-center p-4 animate-fade-in">
+      <div className="w-full max-w-lg bg-[#151517] border border-[#26262b] rounded-2xl overflow-hidden relative">
         
-        {/* Close Button */}
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 text-zinc-500 hover:text-[#ff9900] transition-colors"
+          className="absolute top-4 right-4 text-zinc-500 hover:text-white transition-colors"
         >
           <span className="material-symbols-outlined">close</span>
         </button>

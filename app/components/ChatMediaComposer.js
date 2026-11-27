@@ -175,7 +175,7 @@ function CustomVideoPlayer({ src, className = "" }) {
       {/* Big center play button when paused */}
       {!playing && (
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-          <div className="size-16 rounded-full bg-black/50 border border-white/20 flex items-center justify-center backdrop-blur-sm">
+          <div className="size-16 rounded-full bg-black/75 border border-white/20 flex items-center justify-center">
             <span className="material-symbols-outlined text-4xl text-white ml-1">play_arrow</span>
           </div>
         </div>
@@ -389,7 +389,7 @@ export function MediaComposer({ file, onSend, onCancel }) {
 
   return (
     <div
-      className="fixed inset-0 z-[400] bg-black/85 backdrop-blur-md flex items-center justify-center p-4"
+      className="fixed inset-0 z-[400] bg-black/85 flex items-center justify-center p-4"
       onClick={onCancel}
     >
       <div
@@ -624,7 +624,7 @@ export function MediaLightbox({ msg, onClose }) {
   }
 
   return (
-    <div className="fixed inset-0 z-[500] flex flex-col bg-[#050505]/97 backdrop-blur-sm">
+    <div className="fixed inset-0 z-[500] flex flex-col bg-[#080808]/95">
 
       {/* Top bar */}
       <div className="flex items-center gap-3 px-5 py-3 border-b border-white/5 shrink-0">

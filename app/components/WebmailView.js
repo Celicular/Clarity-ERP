@@ -487,14 +487,14 @@ export default function WebmailView({ user }) {
                 className="bg-[#161616] hover:bg-[#1a1a1a] border border-[#252525] hover:border-[#353535] p-4 rounded-xl cursor-pointer transition-colors flex flex-col gap-1 relative group"
               >
                 <div className="flex justify-between items-center">
-                   <h4 className={`text-sm ${!msg.flags?.includes('\\Seen') ? "text-white font-bold" : "text-zinc-300 font-medium"}`}>
+                   <h4 className={`text-sm ${msg.isUnread || (msg.flags && !msg.flags.includes('\\Seen')) ? "text-white font-bold" : "text-zinc-300 font-medium"}`}>
                      {activeFolder === "INBOX.Sent" ? `To: ${msg.to}` : msg.from}
                    </h4>
                    <span className="text-xs text-zinc-500">{new Date(msg.date).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</span>
                 </div>
-                <h5 className={`text-sm ${!msg.flags?.includes('\\Seen') ? "text-white font-semibold" : "text-zinc-400"}`}>{msg.subject}</h5>
+                <h5 className={`text-sm ${msg.isUnread || (msg.flags && !msg.flags.includes('\\Seen')) ? "text-white font-semibold" : "text-zinc-400"}`}>{msg.subject}</h5>
                 <p className="text-xs text-zinc-500 truncate mt-1">{msg.snippet}</p>
-                {!msg.flags?.includes('\\Seen') && <div className="absolute left-3 top-1/2 -translate-y-1/2 size-1.5 bg-blue-500 rounded-full" />}
+                {(msg.isUnread || (msg.flags && !msg.flags.includes('\\Seen'))) && <div className="absolute left-3 top-1/2 -translate-y-1/2 size-1.5 bg-blue-500 rounded-full" />}
               </div>
             ))
           )}
@@ -542,7 +542,7 @@ export default function WebmailView({ user }) {
             {/* Body */}
             <div className="flex-1 p-6 overflow-y-auto relative">
                {isMessageLoading ? (
-                 <div className="absolute inset-0 flex items-center justify-center bg-[#161616]/50 backdrop-blur-sm z-10">
+                 <div className="absolute inset-0 flex items-center justify-center bg-[#161616]/85 z-10">
                    <svg className="animate-spin size-8 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
@@ -551,9 +551,11 @@ export default function WebmailView({ user }) {
                ) : null}
                
                {selectedMessage.htmlContent ? (
-                 <div 
-                   className="text-sm text-zinc-300 w-full"
-                   dangerouslySetInnerHTML={{ __html: selectedMessage.htmlContent }}
+                 <iframe
+                   title={selectedMessage.subject || "Email content"}
+                   sandbox=""
+                   srcDoc={`<!DOCTYPE html><html><head><style>body{margin:0;font-family:Inter,system-ui,sans-serif;font-size:14px;line-height:1.6;color:#d4d4d8;background:#161616;}a{color:#60a5fa;}img{max-width:100%;height:auto;}</style></head><body>${selectedMessage.htmlContent}</body></html>`}
+                   className="w-full min-h-[380px] h-full border-0 bg-[#161616] rounded-lg"
                  />
                ) : (
                  <div className="text-sm text-zinc-300 whitespace-pre-wrap leading-relaxed max-w-4xl">

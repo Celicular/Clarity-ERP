@@ -25,9 +25,9 @@ export default function PasswordReentryModal({ isOpen, onClose, onSuccess }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ password }),
       });
-      
+
       const data = await res.json();
-      
+
       if (res.ok && data.success) {
         onSuccess();
         setPassword("");
@@ -48,10 +48,8 @@ export default function PasswordReentryModal({ isOpen, onClose, onSuccess }) {
   }
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-      <div 
-        className="glass-card w-full max-w-sm rounded-2xl p-6 shadow-2xl animate-fade-in-up border border-white/10"
-      >
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-4">
+      <div className="bg-[#161616] w-full max-w-sm rounded-2xl p-6 shadow-2xl border border-[#2a2a2a]">
         <div className="flex items-center gap-3 mb-6">
           <div className="size-10 rounded-full bg-red-500/10 flex items-center justify-center text-red-500 border border-red-500/20">
             <span className="material-symbols-outlined text-xl">shield_lock</span>
@@ -69,7 +67,7 @@ export default function PasswordReentryModal({ isOpen, onClose, onSuccess }) {
               placeholder="Enter your password..."
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full bg-black/50 border border-white/10 rounded-lg px-4 py-3 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-red-500/50 focus:ring-1 focus:ring-red-500/50 transition-all font-mono"
+              className="w-full bg-[#111111] border border-[#2d2d2d] rounded-lg px-4 py-3 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-red-500/50 focus:ring-1 focus:ring-red-500/50 transition-all"
               autoFocus
             />
             {error && (
@@ -84,7 +82,7 @@ export default function PasswordReentryModal({ isOpen, onClose, onSuccess }) {
             <button
               type="button"
               onClick={handleClose}
-              className="flex-1 py-2.5 rounded-lg border border-white/10 text-sm font-medium text-zinc-400 hover:text-white hover:bg-white/5 transition-colors"
+              className="flex-1 py-2.5 rounded-lg border border-[#2e2e2e] text-sm font-medium text-zinc-400 hover:text-white hover:bg-white/5 transition-colors"
               disabled={isLoading}
             >
               Cancel

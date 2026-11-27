@@ -323,7 +323,7 @@ export default function LeadDetailDrawer({ leadId, statuses = [], onClose, onUpd
   ══════════════════════════════════════════════════════════════ */
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
+      <div className="absolute inset-0 bg-black/65" onClick={onClose} />
 
       {/* Won → Project creation modal (z-70 sits above the drawer) */}
       {showWonModal && lead && (
@@ -619,7 +619,7 @@ export default function LeadDetailDrawer({ leadId, statuses = [], onClose, onUpd
                     if (isComment) {
                       return (
                         <div key={ev.id} className="flex gap-2.5 items-start">
-                          <div className="size-7 rounded-full bg-gradient-to-br from-blue-500/30 to-purple-500/30 border border-white/10
+                          <div className="size-7 rounded-full bg-[#202025] border border-[#303038]
                                           flex items-center justify-center text-white text-[10px] font-bold shrink-0 mt-0.5">
                             {(ev.actor_name || "?").charAt(0).toUpperCase()}
                           </div>

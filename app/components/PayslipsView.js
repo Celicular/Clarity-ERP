@@ -67,11 +67,11 @@ function PayslipDetailPanel({ payslipId, onClose, currentUser }) {
   if (loading) return <div className="flex items-center justify-center py-20"><Spinner /></div>;
   if (!slip)   return <div className="p-6 text-zinc-500 text-sm">Payslip not found.</div>;
 
-  const canMarkReceived = currentUser.role === "EMPLOYEE" && !slip.received_at;
+  const canMarkReceived = slip.user_id === currentUser.id && !slip.received_at;
+  const showEmployeeBox = currentUser.role === "ADMIN" || currentUser.sub_role_dept === "Finance";
 
   return (
     <div className="bg-[#161616] border border-[#252525] rounded-2xl p-6 flex flex-col gap-5">
-      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
           <h3 className="text-base font-bold text-white">Payslip</h3>
@@ -90,8 +90,7 @@ function PayslipDetailPanel({ payslipId, onClose, currentUser }) {
         </div>
       </div>
 
-      {/* Employee info */}
-      {currentUser.role === "ADMIN" && (
+      {showEmployeeBox && (
         <div className="bg-[#111] rounded-xl p-4 border border-[#2a2a2a]">
           <p className="text-xs text-zinc-500 mb-0.5">Employee</p>
           <p className="text-sm font-semibold text-white">{slip.employee_name}</p>
@@ -141,7 +140,7 @@ function PayslipDetailPanel({ payslipId, onClose, currentUser }) {
       </div>
 
       {/* Net pay */}
-      <div className="bg-gradient-to-r from-emerald-500/10 to-blue-500/10 border border-emerald-500/20 rounded-xl p-5 flex items-center justify-between">
+      <div className="bg-[#151517] border border-emerald-500/25 rounded-xl p-5 flex items-center justify-between">
         <div>
           <p className="text-xs text-zinc-500">Net Pay</p>
           <p className="text-2xl font-bold text-white mt-0.5">{fmt(slip.net_pay)}</p>
@@ -222,11 +221,12 @@ export default function PayslipsView({ user }) {
   useEffect(() => {
     fetchPayslips();
     if (isAdmin) {
-      fetch("/api/users?status=Active&role=EMPLOYEE")
+      const endpoint = user.role === "ADMIN" ? "/api/users?status=Active&role=EMPLOYEE" : "/api/chat/users";
+      fetch(endpoint)
         .then((r) => r.json())
         .then((d) => setAllUsers(d.users || []));
     }
-  }, [fetchPayslips, isAdmin]);
+  }, [fetchPayslips, isAdmin, user.role]);
 
   function resetForm() {
     setFUser(""); setFPeriodStart(""); setFPeriodEnd("");

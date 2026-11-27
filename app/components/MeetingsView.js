@@ -365,7 +365,7 @@ export default function MeetingsView({ user }) {
           MODALS
       ══════════════════════════════════════ */}
       {modal && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
           <div className="w-full max-w-lg bg-[#141414] border border-[#252525] rounded-2xl shadow-2xl overflow-hidden">
 
             {/* ── Create Modal ── */}

@@ -7,10 +7,12 @@ import { NextResponse } from "next/server";
 import { randomUUID }   from "crypto";
 import { getSession }   from "../../../lib/auth";
 import { query }        from "../../../lib/db";
+import { authorize, buildSqlScopeFilter } from "../../../lib/abac";
 
 export async function GET(req) {
   const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const auth = await authorize(session, "clients:read");
+  if (!auth.allowed) return auth.response;
 
   const { searchParams } = new URL(req.url);
   const search   = searchParams.get("search") || "";
@@ -22,7 +24,10 @@ export async function GET(req) {
       (SELECT row_to_json(cc) FROM client_contacts cc WHERE cc.client_id=c.id AND cc.is_primary LIMIT 1) AS primary_contact
     FROM clients c JOIN users u ON u.id = c.created_by WHERE 1=1
   `;
-  const vals = []; let idx = 1;
+  const vals = [];
+  const scopeClause = buildSqlScopeFilter(auth, { owner: "c.created_by" }, vals, session);
+  sql += ` AND ${scopeClause}`;
+  let idx = vals.length + 1;
   if (search)   { sql += ` AND (c.name ILIKE $${idx} OR c.email ILIKE $${idx} OR c.phone ILIKE $${idx})`; vals.push(`%${search}%`); idx++; }
   if (status)   { sql += ` AND c.status = $${idx++}`; vals.push(status); }
   if (industry) { sql += ` AND c.industry ILIKE $${idx++}`; vals.push(`%${industry}%`); }
@@ -34,7 +39,8 @@ export async function GET(req) {
 
 export async function POST(req) {
   const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const auth = await authorize(session, "clients:create");
+  if (!auth.allowed) return auth.response;
   try {
     const { name, industry, website, phone, email, address, notes, tags = [] } = await req.json();
     if (!name?.trim()) return NextResponse.json({ error: "Name is required." }, { status: 400 });

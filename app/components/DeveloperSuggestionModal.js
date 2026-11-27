@@ -61,7 +61,7 @@ export default function DeveloperSuggestionModal({ lead, onClose, onConfirm }) {
   };
 
   return (
-    <div className="fixed inset-0 z-[70] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[70] bg-black/75 flex items-center justify-center p-4">
       <div className="w-full max-w-2xl bg-[#141414] border border-[#252525] rounded-2xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-[#252525] shrink-0">
@@ -110,7 +110,7 @@ export default function DeveloperSuggestionModal({ lead, onClose, onConfirm }) {
                         ? "border-orange-500/50 bg-orange-500/8"
                         : "border-[#252525] bg-[#1a1a1a] hover:border-zinc-600/50 hover:bg-[#1f1f1f]"}`}>
                     {/* Avatar */}
-                    <div className="size-10 rounded-xl bg-gradient-to-br from-blue-500/20 to-purple-500/20 border border-white/10 flex items-center justify-center text-white font-bold text-sm shrink-0">
+                    <div className="size-10 rounded-xl bg-[#202025] border border-[#303038] flex items-center justify-center text-white font-bold text-sm shrink-0">
                       {dev.name?.charAt(0)}
                     </div>
                     {/* Info */}

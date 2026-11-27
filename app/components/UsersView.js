@@ -11,6 +11,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { RoleTemplatesModal, UserAccessModal } from "./AccessControlModals";
 
 /* ── Reusable input field ── */
 function UInput({ label, value, onChange, type = "text", placeholder = "", disabled = false, required = false }) {
@@ -116,6 +117,8 @@ export default function UsersView({ user: currentUser }) {
   /* ── User modals ── */
   const [modal, setModal]     = useState(null); // "create" | "edit" | "delete" | "reset-pw" | "manage-sub-roles"
   const [selected, setSelected] = useState(null);
+  const [showTemplatesModal, setShowTemplatesModal] = useState(false);
+  const [accessTargetUser, setAccessTargetUser] = useState(null);
 
   /* ── Create/Edit form ── */
   const [formName, setFormName]         = useState("");
@@ -443,8 +446,15 @@ export default function UsersView({ user: currentUser }) {
           </h2>
           <p className="text-sm text-zinc-500 mt-0.5">Create, edit, and manage all user accounts.</p>
         </div>
-        <div className="flex items-center gap-2">
-          {/* Manage Sub-Roles button */}
+        <div className="flex items-center gap-2 flex-wrap">
+          <button
+            onClick={() => setShowTemplatesModal(true)}
+            className="px-4 py-2.5 rounded-xl bg-[#1a1a1a] border border-[#2a2a2a] hover:border-orange-500/40
+                       text-zinc-300 hover:text-orange-400 text-sm font-semibold transition-all flex items-center gap-2"
+          >
+            <span className="material-symbols-outlined text-base">verified_user</span>
+            Role Templates &amp; ABAC
+          </button>
           <button
             onClick={openManageSubRoles}
             className="px-4 py-2.5 rounded-xl bg-[#1a1a1a] border border-[#2a2a2a] hover:border-orange-500/40
@@ -536,7 +546,7 @@ export default function UsersView({ user: currentUser }) {
                     {/* User */}
                     <td className="px-5 py-3.5">
                       <div className="flex items-center gap-3">
-                        <div className="size-8 rounded-full bg-gradient-to-br from-blue-500/30 to-purple-500/30 border border-white/10 flex items-center justify-center text-white text-xs font-bold shrink-0">
+                        <div className="size-8 rounded-full bg-[#202025] border border-[#303038] flex items-center justify-center text-white text-xs font-bold shrink-0">
                           {u.name?.charAt(0).toUpperCase()}
                         </div>
                         <div>
@@ -571,18 +581,29 @@ export default function UsersView({ user: currentUser }) {
                       {u.department || <span className="text-zinc-700">—</span>}
                     </td>
 
-                    {/* Sub-Role */}
                     <td className="px-4 py-3.5 text-xs">
-                      {u.sub_role_name ? (
-                        <div className="flex flex-col gap-0.5">
-                          <span className="text-orange-300 font-medium">{u.sub_role_name}</span>
-                          {u.sub_sub_role_name && (
-                            <span className="text-zinc-500">{u.sub_sub_role_name}</span>
-                          )}
-                        </div>
-                      ) : (
-                        <span className="text-zinc-700">—</span>
-                      )}
+                      <div className="flex flex-col gap-1">
+                        {u.role_template_name && (
+                          <span className="inline-flex items-center gap-1 w-fit px-2 py-0.5 rounded bg-orange-500/15 text-orange-300 border border-orange-500/25 font-semibold text-[10px]">
+                            {u.role_template_name}
+                          </span>
+                        )}
+                        {u.sub_role_name ? (
+                          <div className="flex flex-col gap-0.5">
+                            <span className="text-zinc-300 font-medium">{u.sub_role_name}</span>
+                            {u.sub_sub_role_name && (
+                              <span className="text-zinc-500">{u.sub_sub_role_name}</span>
+                            )}
+                          </div>
+                        ) : !u.role_template_name ? (
+                          <span className="text-zinc-700">—</span>
+                        ) : null}
+                        {u.override_count > 0 && (
+                          <span className="text-[10px] text-emerald-400 font-medium">
+                            {u.override_count} custom override{u.override_count === 1 ? "" : "s"}
+                          </span>
+                        )}
+                      </div>
                     </td>
 
                     {/* Last login */}
@@ -596,6 +617,13 @@ export default function UsersView({ user: currentUser }) {
                     {/* Actions */}
                     <td className="px-5 py-3.5">
                       <div className="flex items-center justify-end gap-1">
+                        <button
+                          onClick={() => setAccessTargetUser(u)}
+                          title="Role template & custom permissions"
+                          className="size-8 rounded-lg flex items-center justify-center text-zinc-500 hover:text-orange-400 hover:bg-orange-500/10 transition-all"
+                        >
+                          <span className="material-symbols-outlined text-base">shield_person</span>
+                        </button>
                         <button
                           onClick={() => openEdit(u)}
                           title="Edit user"
@@ -642,7 +670,7 @@ export default function UsersView({ user: currentUser }) {
           MODALS
       ════════════════════════════════════════════════ */}
       {modal && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
           <div className={`w-full bg-[#141414] border border-[#252525] rounded-2xl shadow-2xl overflow-hidden
                           ${modal === "manage-sub-roles" ? "max-w-2xl" : "max-w-md"}`}>
 
@@ -1111,6 +1139,19 @@ export default function UsersView({ user: currentUser }) {
           </div>
         </div>
       )}
+
+      <RoleTemplatesModal
+        isOpen={showTemplatesModal}
+        onClose={() => setShowTemplatesModal(false)}
+        users={users}
+        onChanged={fetchUsers}
+      />
+
+      <UserAccessModal
+        targetUser={accessTargetUser}
+        onClose={() => setAccessTargetUser(null)}
+        onSaved={fetchUsers}
+      />
     </div>
   );
 }

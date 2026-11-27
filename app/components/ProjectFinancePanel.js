@@ -18,18 +18,26 @@ const INV_STATUS = {
   paid:    "bg-emerald-500/15 text-emerald-400 border-emerald-500/25",
 };
 
-/* ── Print invoice in a new window (avoids dark CRM CSS bleeding into print) ── */
+function escHtml(v) {
+  return String(v ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function printInvoice(inv) {
-  const f = (n) => Number(n||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
-  const items = (inv.items || []).map(it => `
+  const f = (n) => Number(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const items = (inv.items || []).map((it) => `
     <tr>
-      <td style="padding:8px 0;border-bottom:1px solid #eee">${it.description}</td>
-      <td style="padding:8px 0;border-bottom:1px solid #eee;text-align:right">${it.qty}</td>
+      <td style="padding:8px 0;border-bottom:1px solid #eee">${escHtml(it.description)}</td>
+      <td style="padding:8px 0;border-bottom:1px solid #eee;text-align:right">${escHtml(it.qty)}</td>
       <td style="padding:8px 0;border-bottom:1px solid #eee;text-align:right">&#8377;${f(it.unit_price)}</td>
-      <td style="padding:8px 0;border-bottom:1px solid #eee;text-align:right;font-weight:600">&#8377;${f(Number(it.qty)*Number(it.unit_price))}</td>
+      <td style="padding:8px 0;border-bottom:1px solid #eee;text-align:right;font-weight:600">&#8377;${f(Number(it.qty) * Number(it.unit_price))}</td>
     </tr>`).join("");
 
-  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${inv.invoice_number}</title>
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escHtml(inv.invoice_number)}</title>
   <style>
     *{box-sizing:border-box;margin:0;padding:0}
     body{font-family:sans-serif;color:#111;background:#fff;padding:40px}
@@ -46,10 +54,10 @@ function printInvoice(inv) {
     @media print{body{padding:20px}}
   </style></head><body>
   <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:32px">
-    <div><h1>INVOICE</h1><p class="meta">${inv.invoice_number}</p></div>
+    <div><h1>INVOICE</h1><p class="meta">${escHtml(inv.invoice_number)}</p></div>
     <div style="text-align:right;font-size:13px;color:#666">
-      ${inv.due_date ? `<p>Due: ${new Date(inv.due_date).toLocaleDateString()}</p>` : ""}
-      <p>Status: <strong style="text-transform:capitalize">${inv.status}</strong></p>
+      ${inv.due_date ? `<p>Due: ${escHtml(new Date(inv.due_date).toLocaleDateString())}</p>` : ""}
+      <p>Status: <strong style="text-transform:capitalize">${escHtml(inv.status)}</strong></p>
     </div>
   </div>
   <table><thead><tr>
@@ -59,16 +67,17 @@ function printInvoice(inv) {
   </tr></thead><tbody>${items}</tbody></table>
   <div class="totals"><div class="totals-inner">
     <div class="totals-row"><span>Subtotal</span><span>&#8377;${f(inv.subtotal)}</span></div>
-    ${Number(inv.tax_pct)>0?`<div class="totals-row"><span>Tax (${inv.tax_pct}%)</span><span>&#8377;${f(Number(inv.subtotal)*Number(inv.tax_pct)/100)}</span></div>`:""}
-    ${Number(inv.discount_pct)>0?`<div class="totals-row"><span>Discount (${inv.discount_pct}%)</span><span>-&#8377;${f(Number(inv.subtotal)*Number(inv.discount_pct)/100)}</span></div>`:""}
+    ${Number(inv.tax_pct) > 0 ? `<div class="totals-row"><span>Tax (${escHtml(inv.tax_pct)}%)</span><span>&#8377;${f(Number(inv.subtotal) * Number(inv.tax_pct) / 100)}</span></div>` : ""}
+    ${Number(inv.discount_pct) > 0 ? `<div class="totals-row"><span>Discount (${escHtml(inv.discount_pct)}%)</span><span>-&#8377;${f(Number(inv.subtotal) * Number(inv.discount_pct) / 100)}</span></div>` : ""}
     <div class="totals-total"><span>Total</span><span>&#8377;${f(inv.total)}</span></div>
-    ${Number(inv.paid_amount)>0?`<div class="totals-row" style="color:#16a34a"><span>Paid</span><span>&#8377;${f(inv.paid_amount)}</span></div>`:""}
+    ${Number(inv.paid_amount) > 0 ? `<div class="totals-row" style="color:#16a34a"><span>Paid</span><span>&#8377;${f(inv.paid_amount)}</span></div>` : ""}
   </div></div>
-  ${inv.notes?`<div class="notes"><strong>Notes</strong><p style="margin-top:4px">${inv.notes}</p></div>`:""}
+  ${inv.notes ? `<div class="notes"><strong>Notes</strong><p style="margin-top:4px">${escHtml(inv.notes)}</p></div>` : ""}
   <script>window.onload=()=>{window.print();}<\/script>
   </body></html>`;
 
   const w = window.open("", "_blank", "width=800,height=700");
+  if (!w) return;
   w.document.write(html);
   w.document.close();
 }

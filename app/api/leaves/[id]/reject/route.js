@@ -6,11 +6,12 @@ import { NextResponse } from "next/server";
 import { getSession }   from "../../../../../lib/auth";
 import { query, queryNotify } from "../../../../../lib/db";
 import { logAudit }     from "../../../../../lib/auditlogger";
+import { authorize }    from "../../../../../lib/abac";
 
 export async function POST(request, { params }) {
   const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (session.role !== "ADMIN") return NextResponse.json({ error: "Forbidden." }, { status: 403 });
+  const auth = await authorize(session, "leaves:approve");
+  if (!auth.allowed) return auth.response;
 
   const { id } = await params; // Next.js 15+: params is a Promise
 

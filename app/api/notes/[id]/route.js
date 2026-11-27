@@ -1,11 +1,7 @@
-/**
- * app/api/notes/[id]/route.js
- * PATCH  /api/notes/:id — Update status (any user) or topic/description (own note / admin)
- * DELETE /api/notes/:id — Delete own note (admin can delete any)
- */
 import { NextResponse } from "next/server";
-import { getSession }   from "../../../../lib/auth";
-import { query }        from "../../../../lib/db";
+import { getSession } from "../../../../lib/auth";
+import { query } from "../../../../lib/db";
+import { isAdmin } from "../../../../lib/apiHelpers";
 
 export async function PATCH(request, { params }) {
   const session = await getSession();
@@ -16,27 +12,41 @@ export async function PATCH(request, { params }) {
   try {
     const { status, topic, description, elevated_to } = await request.json();
 
-    // Fetch note first
     const { rows } = await query("SELECT * FROM notes WHERE id = $1", [id]);
     if (!rows[0]) return NextResponse.json({ error: "Note not found." }, { status: 404 });
 
-    const isOwner = rows[0].created_by === session.id;
-    const isAdmin = session.role === "ADMIN";
+    const note = rows[0];
+    const isOwner = note.created_by === session.id;
+    const isAssignee = note.elevated_to === session.id;
+    const admin = isAdmin(session);
 
-    // Only owner or admin can edit topic/description/elevated_to
+    if (!isOwner && !isAssignee && !admin) {
+      return NextResponse.json({ error: "Forbidden." }, { status: 403 });
+    }
+
     const sets = [];
     const vals = [];
     let idx = 1;
 
     if (status) {
       const validStatuses = ["pending", "in_progress", "complete"];
-      if (!validStatuses.includes(status)) return NextResponse.json({ error: "Invalid status." }, { status: 400 });
-      sets.push(`status = $${idx++}`); vals.push(status);
+      if (!validStatuses.includes(status)) {
+        return NextResponse.json({ error: "Invalid status." }, { status: 400 });
+      }
+      sets.push(`status = $${idx++}`);
+      vals.push(status);
     }
-    if ((isOwner || isAdmin) && topic)       { sets.push(`topic = $${idx++}`);       vals.push(topic); }
-    if ((isOwner || isAdmin) && description) { sets.push(`description = $${idx++}`); vals.push(description); }
-    if ((isOwner || isAdmin) && elevated_to !== undefined) {
-      sets.push(`elevated_to = $${idx++}`); vals.push(elevated_to || null);
+    if ((isOwner || admin) && topic) {
+      sets.push(`topic = $${idx++}`);
+      vals.push(topic);
+    }
+    if ((isOwner || admin) && description) {
+      sets.push(`description = $${idx++}`);
+      vals.push(description);
+    }
+    if ((isOwner || admin) && elevated_to !== undefined) {
+      sets.push(`elevated_to = $${idx++}`);
+      vals.push(elevated_to || null);
     }
 
     if (sets.length === 0) return NextResponse.json({ error: "Nothing to update." }, { status: 400 });
@@ -62,7 +72,7 @@ export async function DELETE(request, { params }) {
     const { rows } = await query("SELECT created_by FROM notes WHERE id = $1", [id]);
     if (!rows[0]) return NextResponse.json({ error: "Note not found." }, { status: 404 });
 
-    if (rows[0].created_by !== session.id && session.role !== "ADMIN") {
+    if (rows[0].created_by !== session.id && !isAdmin(session)) {
       return NextResponse.json({ error: "You can only delete your own notes." }, { status: 403 });
     }
 
