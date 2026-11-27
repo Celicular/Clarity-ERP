@@ -9,6 +9,7 @@
 import { useState, useEffect, useRef } from "react";
 import { MediaComposer, MediaLightbox } from "./ChatMediaComposer";
 import { useWebSocket } from "./WebSocketProvider";
+import { resolveWsUrls } from "../../lib/wsUrl";
 
 /* ── helpers ── */
 const fmt = (d) => new Date(d).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -373,14 +374,7 @@ export default function ChatView({ user, wsRef: sharedWsRef }) {
   const lastEvent = wsCtx?.lastEvent;
 
   const isAdminOrHR = user?.role === "ADMIN" || user?.sub_role_dept === "HR";
-  const isHttps = typeof window !== "undefined" && window.location.protocol === "https:";
-  const defaultWsProto = isHttps ? "wss:" : "ws:";
-  const hostWsFallback =
-    typeof window !== "undefined"
-      ? `${defaultWsProto}//${window.location.hostname}:3001`
-      : "ws://localhost:3001";
-  const WS_PRIMARY = process.env.NEXT_PUBLIC_WS_URL || hostWsFallback;
-  const WS_FALLBACK = process.env.NEXT_PUBLIC_WS_FALLBACK_URL || hostWsFallback;
+  const { WS_PRIMARY, WS_FALLBACK } = resolveWsUrls();
 
   useEffect(() => { activeRoomRef.current = activeRoom; }, [activeRoom]);
 

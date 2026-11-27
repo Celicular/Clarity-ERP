@@ -15,7 +15,7 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
 ARG NEXT_PUBLIC_COMPANY_NAME="Clarity CRM"
-ARG NEXT_PUBLIC_WS_URL="wss://ws.yourdomain.com"
+ARG NEXT_PUBLIC_WS_URL=""
 ARG NEXT_PUBLIC_WS_FALLBACK_URL=""
 
 ENV NEXT_PUBLIC_COMPANY_NAME=${NEXT_PUBLIC_COMPANY_NAME}
@@ -69,3 +69,10 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:3001/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 
 CMD ["node", "ws-server.js"]
+
+FROM nginx:1.27-alpine AS gateway
+COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
+EXPOSE 80
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD wget -q -O /dev/null http://127.0.0.1/gateway-health || exit 1

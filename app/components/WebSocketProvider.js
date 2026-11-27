@@ -1,5 +1,6 @@
 "use client";
 import { createContext, useContext, useEffect, useState, useRef } from "react";
+import { resolveWsUrls } from "../../lib/wsUrl";
 
 const WebSocketContext = createContext(null);
 
@@ -21,14 +22,7 @@ export function WebSocketProvider({ children }) {
         const { token } = await tRes.json();
         if (!token || !isSubscribed) return;
 
-        const isHttps = typeof window !== "undefined" && window.location.protocol === "https:";
-        const defaultProto = isHttps ? "wss:" : "ws:";
-        const hostFallback =
-          typeof window !== "undefined"
-            ? `${defaultProto}//${window.location.hostname}:3001`
-            : "ws://localhost:3001";
-        const WS_PRIMARY = process.env.NEXT_PUBLIC_WS_URL || hostFallback;
-        const WS_FALLBACK = process.env.NEXT_PUBLIC_WS_FALLBACK_URL || hostFallback;
+        const { WS_PRIMARY, WS_FALLBACK } = resolveWsUrls();
 
         const openSocket = (url) => {
           const gws = new WebSocket(`${url}?room=global&token=${encodeURIComponent(token)}`);
